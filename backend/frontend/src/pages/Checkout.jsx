@@ -8,6 +8,7 @@ import { formatINR } from '../utils/format';
 import toast from 'react-hot-toast';
 import { imgSrc, imgProps } from '../utils/img';
 import { trackBeginCheckout, trackPurchase } from '../utils/analytics';
+import { ckTrack } from '../utils/checkoutTrack';
 import { tryAutoFirst, promoLabel, OFFER_CODES } from '../utils/autoPromo';
 import FreeDeliveryNudge from '../components/FreeDeliveryNudge';
 
@@ -70,6 +71,7 @@ const Checkout = () => {
   useEffect(() => {
     if (checkoutTracked.current || !cartItems?.length) return;
     checkoutTracked.current = true;
+    ckTrack('view');
     try {
       trackBeginCheckout({
         value: getCartTotal(),
@@ -268,6 +270,7 @@ const Checkout = () => {
     if (!/^[6-9]\d{9}$/.test(ten) || leadSent.current === ten) return undefined;
     const t = setTimeout(() => {
       leadSent.current = ten;
+      ckTrack('phone');
       const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
       saveCheckoutLead({
         phone: ten,
@@ -416,10 +419,12 @@ const Checkout = () => {
         } catch (_) { /* tracking must never block an order */ }
 
         // Clear cart and redirect
+        ckTrack('order_done', 'cod');
         clearCart();
         toast.success('Order placed successfully! You can pay at delivery. 🎉');
         navigate(`/order/${order._id}`);
       } catch (error) {
+        ckTrack('cod_error', error.response?.data?.message || error.message);
         toast.error(error.response?.data?.message || 'Order creation failed. Please try again.');
         throw error;
       }
@@ -430,6 +435,7 @@ const Checkout = () => {
 
   const handlePayment = async (e) => {
     e.preventDefault();
+    ckTrack('place_tap', paymentMethod);
     
     // Validate here, not with the browser's own bubbles: in the Facebook/Instagram in-app
     // browsers the "Please fill out this field" bubble is easy to miss, and visitors tapped
@@ -443,18 +449,21 @@ const Checkout = () => {
       ['co-street', 'house / flat and street', shippingInfo.street],
     ].find(([, , v]) => !String(v || '').trim());
     if (missing) {
+      ckTrack('missing_field', missing[1]);
       toast.error(`Please enter your ${missing[1]}`);
       const el = document.getElementById(missing[0]);
       if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => el.focus(), 300); }
       return;
     }
     if (!/^\d{6}$/.test(String(shippingInfo.pincode).trim())) {
+      ckTrack('bad_pin');
       toast.error('Please enter a 6-digit PIN code');
       const el = document.getElementById('co-pin');
       if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => el.focus(), 300); }
       return;
     }
     if (!user && !phoneOk) {
+      ckTrack('bad_phone');
       toast.error('Please enter your 10-digit mobile number (without +91 or 0)');
       document.getElementById('co-phone')?.focus();
       return;
@@ -470,9 +479,11 @@ const Checkout = () => {
       } catch (err) {
         setLoading(false);
         if (err.response?.data?.code === 'ACCOUNT_EXISTS') {
+          ckTrack('account_exists');
           toast.error('This number already has an account. Please log in to continue.', { duration: 6000 });
           navigate('/login?redirect=/checkout');
         } else {
+          ckTrack('guest_error', err.response?.data?.message || err.message);
           toast.error(err.response?.data?.message || 'Could not continue. Please try again.');
         }
         return;
@@ -480,9 +491,11 @@ const Checkout = () => {
     }
 
     if (paymentMethod === 'cod') {
+      ckTrack('cod_submit');
       handleCOD();
       return;
     }
+    ckTrack('online_submit');
 
     setLoading(true);
 
@@ -657,6 +670,7 @@ const Checkout = () => {
             } catch (_) { /* tracking must never block an order */ }
 
             // Clear cart and redirect
+            ckTrack('order_done', 'online');
             clearCart();
             toast.success('Order placed successfully! 🎉');
             navigate(`/order/${order._id}`);
@@ -688,6 +702,7 @@ const Checkout = () => {
         // Modal options
         modal: {
           ondismiss: function() {
+            ckTrack('payment_dismissed');
             toast.error('Payment cancelled');
             setLoading(false);
           },
@@ -704,6 +719,7 @@ const Checkout = () => {
 
       // Check if Razorpay is loaded
       if (!window.Razorpay) {
+        ckTrack('rzp_missing');
         toast.error('Payment system not available. Please refresh the page and try again.');
         setLoading(false);
         return;
@@ -713,14 +729,17 @@ const Checkout = () => {
       
       // Open Razorpay checkout
       razorpay.open();
+      ckTrack('rzp_open');
 
       // Handle payment failure
       razorpay.on('payment.failed', function (response) {
+        ckTrack('payment_failed', response?.error?.description);
         toast.error('Payment failed. Please try again.');
         setLoading(false);
       });
 
     } catch (error) {
+      ckTrack('online_error', error.response?.data?.message || error.message);
       if (error.message && error.message.includes('Razorpay failed to load')) {
         toast.error('Payment system is loading. Please wait a moment and try again.');
       } else {
