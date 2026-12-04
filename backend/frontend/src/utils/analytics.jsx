@@ -39,6 +39,8 @@ export const fbPixel = (eventType, data = {}, options) => {
 
 // E-commerce tracking events
 export const trackPurchase = (purchaseData) => {
+  // Gifted creator orders (paid ₹1 with a special code) are not real sales: don't teach ads from them
+  if (Number(purchaseData?.value) < 10) return;
   // Google Analytics Enhanced E-commerce
   gtag('event', 'purchase', {
     transaction_id: purchaseData.orderId,

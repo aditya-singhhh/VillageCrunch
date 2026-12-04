@@ -77,6 +77,8 @@ async function sendPurchase(order, user = {}) {
     if (process.env.NODE_ENV === 'test' && !process.env.META_IN_TEST) return { ok: false, skipped: 'test' };
     if (order.tracking?.metaSentAt) return { ok: true, skipped: 'already sent' };
     if (order.isTest) return { ok: false, skipped: 'test order' };
+    // Creator/influencer orders paid with a near-100% code (e.g. ₹1) are not real sales: keep them out of ad learning
+    if (Number(order.totalPrice) < 10) return { ok: false, skipped: 'under ₹10 (gifted order)' };
     const ageDays = (Date.now() - new Date(order.createdAt || Date.now()).getTime()) / 86400000;
     if (ageDays > 7) return { ok: false, skipped: 'older than 7 days' };
     const { token, pixelId } = await getConfig();
