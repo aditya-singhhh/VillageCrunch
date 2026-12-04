@@ -8,6 +8,7 @@ const SHOP = [
   { to: '/products?category=makhana', label: 'Makhana' },
   { to: '/products?category=thekua', label: 'Thekua' },
   { to: '/thekua', label: 'About Bihari thekua' },
+  { to: '/what-is-thekua', label: 'What is thekua?' },
   { to: '/products?category=sattu', label: 'Sattu' },
 ];
 const HELP = [
