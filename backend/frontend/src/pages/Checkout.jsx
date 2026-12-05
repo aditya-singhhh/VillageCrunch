@@ -987,6 +987,21 @@ const Checkout = () => {
             {/* 3. Payment */}
             <section className="panel" aria-labelledby="co-pay">
               <div id="co-pay">{sectionHead(3, 'Payment')}</div>
+              {onlineEnabled && prepaidEligible && (
+                <div className="mb-4 rounded-lg border-[1.5px] border-leaf bg-leaf-tint px-4 py-3">
+                  <p className="font-semibold text-ink">
+                    Pay online and pay just <span className="text-leaf tabular-nums">{formatINR(Math.max(1, baseTotal - prepaidCfg))}</span>
+                  </p>
+                  <p className="text-sm text-ink-soft mt-0.5">
+                    Save {formatINR(prepaidCfg)} extra with UPI, card or net banking. Takes 10 seconds, secured by Razorpay.
+                  </p>
+                  {paymentMethod === 'cod' && (
+                    <button type="button" onClick={() => setPaymentMethod('razorpay')} className="mt-2 text-sm font-semibold text-action underline underline-offset-2">
+                      Switch to online payment
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="space-y-3" role="radiogroup" aria-label="Payment method">
                 {onlineEnabled && (
                 <label className={`flex items-start gap-3 p-4 border-[1.5px] rounded-lg cursor-pointer transition-colors min-h-[64px] ${
