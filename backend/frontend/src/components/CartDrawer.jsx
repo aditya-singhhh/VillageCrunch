@@ -82,7 +82,7 @@ const CartDrawer = ({ open, onClose }) => {
                 <span className="font-semibold tabular-nums">{formatINR(getCartTotal())}</span>
               </div>
               <p className="text-sm text-ink-soft">Shipping and taxes are calculated at checkout.</p>
-              <button onClick={() => { onClose(); navigate(user ? '/checkout' : '/login?redirect=/checkout'); }} className="btn-primary w-full">Checkout</button>
+              <button onClick={() => { onClose(); navigate('/checkout'); }} className="btn-primary w-full">Checkout</button>
               <Link to="/cart" onClick={onClose} className="btn-ghost w-full">View cart</Link>
             </div>
           </>
