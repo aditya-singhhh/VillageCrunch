@@ -114,6 +114,7 @@ router.post('/', protect, orderRateLimit, securityMonitor, async (req, res) => {
       totalPrice: pricing.total,
       promocodeDiscount: pricing.discount,
       comboDiscount: pricing.comboDiscount || 0,
+      prepaidDiscount: pricing.prepaidDiscount || 0,
     };
     let lines = pricing.lines;
 

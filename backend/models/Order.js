@@ -68,6 +68,7 @@ const orderSchema = new mongoose.Schema({
   promocodeDiscount: { type: Number, default: 0 },
   // Saving from thekua + nimki (+ sattu) combos, applied before any promo code
   comboDiscount: { type: Number, default: 0 },
+  prepaidDiscount: { type: Number, default: 0 }, // pay-online saving
   status: {
     type: String,
     enum: [

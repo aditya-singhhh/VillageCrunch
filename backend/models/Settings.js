@@ -64,6 +64,9 @@ const settingsSchema = new mongoose.Schema({
       type: Number,
       default: 25,
     },
+    // Extra discount when paying online (UPI/card) instead of COD, on orders of at least prepaidMinOrder
+    prepaidDiscount: { type: Number, default: 0 },
+    prepaidMinOrder: { type: Number, default: 449 },
   },
 
   // Business Settings - SIMPLIFIED TO MATCH FRONTEND

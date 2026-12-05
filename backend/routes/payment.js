@@ -95,6 +95,7 @@ router.post('/create-order', protect, paymentRateLimit, securityMonitor, async (
           totalPrice: pricing.total,
           promocodeDiscount: pricing.discount,
           comboDiscount: pricing.comboDiscount || 0,
+      prepaidDiscount: pricing.prepaidDiscount || 0,
         },
         shippingAddress,
         giftMessage: giftMessage || undefined,

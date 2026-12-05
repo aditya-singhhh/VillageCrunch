@@ -254,10 +254,17 @@ const Checkout = () => {
   // Add COD charges if payment method is COD
   const codCharges = paymentMethod === 'cod' ? (settings?.pricing?.codCharges ?? 0) : 0;
   
-  // Server totals exclude COD unless requested; add the COD charge for the chosen method
-  const total = orderTotals
-    ? orderTotals.total - (orderTotals.codCharge || 0) + codCharges
-    : subtotal + shipping + taxAdded + codCharges - promocodeDiscount;
+  // Pay-online saving (mirrors the server): online payment on orders of at least prepaidMinOrder
+  const prepaidCfg = Number(settings?.pricing?.prepaidDiscount) || 0;
+  const prepaidMin = Number(settings?.pricing?.prepaidMinOrder) || 0;
+  const prepaidEligible = prepaidCfg > 0 && subtotal >= prepaidMin;
+  const prepaidSaving = paymentMethod !== 'cod' && prepaidEligible ? prepaidCfg : 0;
+
+  // Server totals were priced for one method; swap in the charges for the chosen method
+  const baseTotal = orderTotals
+    ? orderTotals.total - (orderTotals.codCharge || 0) + (orderTotals.prepaidDiscount || 0)
+    : subtotal + shipping + taxAdded - promocodeDiscount;
+  const total = Math.max(1, baseTotal + codCharges - prepaidSaving);
 
   // Typing a 6-digit PIN fills city and state (unless the customer typed their own)
   const pinFill = useRef({ city: '', state: '' });
@@ -787,13 +794,19 @@ const Checkout = () => {
         {appliedPromocode && promocodeDiscount > 0 && (
           <div className="flex justify-between text-leaf"><dt>{promoLabel(appliedPromocode.code)}{OFFER_CODES.includes(appliedPromocode.code) ? ' ✓' : ''}</dt><dd className="tabular-nums">-{formatINR(promocodeDiscount)}</dd></div>
         )}
+        {prepaidSaving > 0 && (
+          <div className="flex justify-between text-leaf"><dt>Paying online ✓</dt><dd className="tabular-nums">-{formatINR(prepaidSaving)}</dd></div>
+        )}
       </dl>
       <div className="border-t border-line mt-4 pt-4 flex justify-between items-baseline">
         <span className="text-lg font-semibold">Total</span>
         <span className="text-xl font-semibold tabular-nums">{formatINR(total)}</span>
       </div>
-      {(promocodeDiscount + (orderTotals?.combo?.amount || 0)) > 0 && (
-        <p className="text-sm text-leaf mt-1 text-right">You saved {formatINR(promocodeDiscount + (orderTotals?.combo?.amount || 0))}</p>
+      {(promocodeDiscount + (orderTotals?.combo?.amount || 0) + prepaidSaving) > 0 && (
+        <p className="text-sm text-leaf mt-1 text-right">You saved {formatINR(promocodeDiscount + (orderTotals?.combo?.amount || 0) + prepaidSaving)}</p>
+      )}
+      {paymentMethod === 'cod' && prepaidEligible && (
+        <p className="text-sm text-ink-soft mt-1 text-right">Pay online instead and save {formatINR(prepaidCfg)} more</p>
       )}
       {cartItems.some((i) => ['thekua', 'gifts'].includes(i.category)) && (
         <p className="mt-3 rounded-md bg-action-tint px-3 py-2 text-sm text-ink-soft">
@@ -966,7 +979,9 @@ const Checkout = () => {
                     <span className="block font-medium text-ink">UPI / Cards / Net banking</span>
                     <span className="block text-sm text-ink-soft">
                       Secure payment by Razorpay
-                      {settings?.pricing?.codCharges > 0 && <span className="text-leaf font-medium"> · no extra charge</span>}
+                      {prepaidEligible
+                        ? <span className="text-leaf font-medium"> · save {formatINR(prepaidCfg)} extra</span>
+                        : settings?.pricing?.codCharges > 0 && <span className="text-leaf font-medium"> · no extra charge</span>}
                     </span>
                   </span>
                 </label>

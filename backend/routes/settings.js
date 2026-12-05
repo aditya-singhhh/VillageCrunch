@@ -190,6 +190,8 @@ router.get('/', async (req, res) => {
           pricesIncludeTax: settings.pricing.pricesIncludeTax !== false,
           shippingCharges: settings.pricing.shippingCharges,
           codCharges: settings.pricing.codCharges,
+          prepaidDiscount: settings.pricing.prepaidDiscount || 0,
+          prepaidMinOrder: settings.pricing.prepaidMinOrder || 0,
         },
         business: {
           companyName: settings.business.companyName,
@@ -319,6 +321,7 @@ router.post('/calculate-order-total', async (req, res) => {
         inclusive: pricing.taxInclusive,
       },
       codCharge: pricing.codCharge,
+      prepaidDiscount: pricing.prepaidDiscount || 0,
       combo: { amount: pricing.comboDiscount || 0, label: pricing.comboLabel || null },
       discount: {
         applied: pricing.discount > 0 || !!pricing.promo,
