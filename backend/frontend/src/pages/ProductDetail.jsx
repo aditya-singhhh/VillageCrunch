@@ -437,6 +437,8 @@ const ProductDetail = () => {
   // and point to a cheaper recipe when there is one, so ad visitors see a price they're comfortable with up front.
   const firstOrderPrice = product.stock !== 0 && ['thekua', 'gifts'].includes(product.category) && Number(product.price) >= 499
     ? Number(product.price) - 50 : 0;
+  // Extra saving for paying online (store setting), shown next to the first-order price
+  const prepaidOff = Number(settings?.pricing?.prepaidDiscount) > 0 && product?.price >= (Number(settings?.pricing?.prepaidMinOrder) || 0) ? Number(settings.pricing.prepaidDiscount) : 0;
   const cheaperChoice = variantOptions
     .filter((v) => v.value !== product.variant && v.price && v.price < Number(product.price))
     .sort((a, b) => a.price - b.price)[0];
@@ -628,6 +630,11 @@ const ProductDetail = () => {
                 <div className="flex items-baseline flex-wrap gap-x-3 gap-y-1">
                   <span className="text-[30px] md:text-[34px] leading-9 font-semibold text-leaf tabular-nums">{formatINR(firstOrderPrice)}</span>
                   <span className="text-base font-semibold text-leaf">on your first order</span>
+                  {prepaidOff > 0 && firstOrderPrice - prepaidOff >= 1 && (
+                    <span className="w-full text-sm font-semibold text-ink">
+                      or <span className="text-leaf tabular-nums">{formatINR(firstOrderPrice - prepaidOff)}</span> when you pay online (UPI / card)
+                    </span>
+                  )}
                   <span className="w-full text-sm text-ink-soft">Usual price <span className="tabular-nums">{formatINR(product.price)}</span></span>
                 </div>
               ) : (
