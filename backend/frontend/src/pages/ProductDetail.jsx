@@ -657,7 +657,11 @@ const ProductDetail = () => {
                 <span>{settings?.pricing?.pricesIncludeTax === false && taxRate > 0 ? `+ ${taxRate}% GST at checkout` : 'Inclusive of all taxes'}</span>
               </p>
               {/* Say the COD charge up front so the checkout total isn't a surprise. */}
-              {Number(settings?.pricing?.codCharges) > 0 && (
+              {Number(settings?.pricing?.prepaidDiscount) > 0 && product.price >= (Number(settings?.pricing?.prepaidMinOrder) || 0) ? (
+                <p className="text-xs text-ink-mute mt-1">
+                  Cash on Delivery available &middot; Pay online (UPI / card) and save ₹{Number(settings.pricing.prepaidDiscount)} more
+                </p>
+              ) : Number(settings?.pricing?.codCharges) > 0 && (
                 <p className="text-xs text-ink-mute mt-1">
                   Cash on Delivery +₹{Number(settings.pricing.codCharges)} &middot; Pay online (UPI / card) to save ₹{Number(settings.pricing.codCharges)}
                 </p>

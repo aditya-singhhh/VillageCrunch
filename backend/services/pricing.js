@@ -148,7 +148,14 @@ async function priceCart({
 
   const gross = afterCombo + shipping + (inclusive ? 0 : tax) + codCharge;
   discount = Math.min(round2(discount), round2(gross));
-  const total = round2(Math.max(0, gross - discount));
+  // Pay-online saving: nudges buyers away from COD (cheaper for us, no return-to-origin risk).
+  // Never takes a payable order below ₹1, so Razorpay can still charge it.
+  const isOnline = !!paymentMethod && paymentMethod !== 'cod';
+  const prepaidCfg = Number(settings.pricing.prepaidDiscount) || 0;
+  const prepaidMin = Number(settings.pricing.prepaidMinOrder) || 0;
+  let prepaidDiscount = isOnline && prepaidCfg > 0 && subtotal >= prepaidMin ? prepaidCfg : 0;
+  prepaidDiscount = round2(Math.max(0, Math.min(prepaidDiscount, gross - discount - 1)));
+  const total = round2(Math.max(0, gross - discount - prepaidDiscount));
 
   return {
     lines: pricedLines,
@@ -159,6 +166,7 @@ async function priceCart({
     taxRate: settings.pricing.taxRate,
     taxInclusive: inclusive,
     codCharge,
+    prepaidDiscount,
     discount,
     promo,
     comboDiscount,
