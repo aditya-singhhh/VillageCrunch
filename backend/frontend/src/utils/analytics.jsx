@@ -3,8 +3,12 @@ import { useLocation } from 'react-router-dom';
 
 // Google Analytics Configuration
 // Use import.meta.env for Vite instead of process.env
-const GA_MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID || 'G-XXXXXXXXXX';
+// GA4 property 'VillageCrunch' (stream 14768084763). Public ID, safe to ship.
+const GA_MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID || 'G-EJTR60E9E0';
 const FACEBOOK_PIXEL_ID = import.meta.env.VITE_FACEBOOK_PIXEL_ID || 'YOUR_PIXEL_ID';
+// Google Ads (account 303-262-8771): tag ID and the 'Purchase' conversion label. Public values, safe to ship.
+const GOOGLE_ADS_ID = import.meta.env.VITE_GOOGLE_ADS_ID || 'AW-930144972';
+const GOOGLE_ADS_PURCHASE_LABEL = import.meta.env.VITE_GOOGLE_ADS_PURCHASE_LABEL || 'LDxvCPaG1sYdEMzFw7sD';
 
 // Google Analytics Helper Functions
 export const gtag = (...args) => {
@@ -54,6 +58,16 @@ export const trackPurchase = (purchaseData) => {
       price: item.price,
     }))
   });
+
+  // Google Ads purchase conversion (transaction_id lets Google drop duplicates on a page reload)
+  if (GOOGLE_ADS_ID && GOOGLE_ADS_PURCHASE_LABEL) {
+    gtag('event', 'conversion', {
+      send_to: `${GOOGLE_ADS_ID}/${GOOGLE_ADS_PURCHASE_LABEL}`,
+      value: Number(purchaseData.value) || 0,
+      currency: 'INR',
+      transaction_id: String(purchaseData.orderId || ''),
+    });
+  }
 
   // Facebook Pixel Purchase (same event id as the server-side event, so Meta counts it once)
   fbPixel('Purchase', {
@@ -183,25 +197,26 @@ export const usePageTracking = () => {
 // Component to load analytics scripts
 const AnalyticsSetup = () => {
   useEffect(() => {
-    // Load Google Analytics
-    if (GA_MEASUREMENT_ID && GA_MEASUREMENT_ID !== 'G-XXXXXXXXXX') {
+    // Load the Google tag once (gtag.js), then configure Google Analytics and/or Google Ads on it
+    const hasGA = GA_MEASUREMENT_ID && GA_MEASUREMENT_ID !== 'G-XXXXXXXXXX';
+    const tagId = hasGA ? GA_MEASUREMENT_ID : GOOGLE_ADS_ID;
+    if (tagId && !window.gtag) {
       const script1 = document.createElement('script');
       script1.async = true;
-      script1.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+      script1.src = `https://www.googletagmanager.com/gtag/js?id=${tagId}`;
       document.head.appendChild(script1);
 
-      const script2 = document.createElement('script');
-      script2.innerHTML = `
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', '${GA_MEASUREMENT_ID}', {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      if (hasGA) {
+        window.gtag('config', GA_MEASUREMENT_ID, {
           page_title: document.title,
           page_location: window.location.href,
-          send_page_view: true
+          send_page_view: true,
         });
-      `;
-      document.head.appendChild(script2);
+      }
+      if (GOOGLE_ADS_ID) window.gtag('config', GOOGLE_ADS_ID);
     }
 
     // Load Facebook Pixel only if it is not already present in the HTML head
