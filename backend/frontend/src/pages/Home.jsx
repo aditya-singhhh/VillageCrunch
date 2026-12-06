@@ -9,6 +9,7 @@ import useStoreSettings from '../hooks/useStoreSettings';
 import { getProducts } from '../utils/api.js';
 import { formatINR, discountPercent } from '../utils/format';
 import { imgSrc, imgProps } from '../utils/img';
+import { MithilaSun, MithilaFishPair } from '../components/mithila/Mithila';
 
 const CATEGORIES = [
   { to: '/products?category=makhana', label: 'Makhana', img: '/packaging/makhana-card.jpg' },
@@ -20,13 +21,16 @@ const CATEGORIES = [
 
 // Every row uses the same card size (4 across on desktop). A row with fewer
 // than 4 products is centred instead of stretching or leaving a gap.
-const Row = ({ title, to, products }) => {
+const Row = ({ title, note, to, products }) => {
   if (!products.length) return null;
   const shown = products.slice(0, 4);
   return (
     <section className="container-page py-5 md:py-8">
       <div className="flex items-center justify-between gap-4 mb-3 md:mb-5">
-        <h2 className="font-display font-semibold text-xl md:text-[28px] text-ink">{title}</h2>
+        <div>
+          <h2 className="font-display font-semibold text-2xl md:text-[34px] md:leading-[40px] text-ink tracking-[-0.01em]">{title}</h2>
+          {note && <p className="mt-0.5 text-sm md:text-[15px] text-ink-soft">{note}</p>}
+        </div>
         <Link to={to} className="inline-flex items-center gap-1 h-11 text-sm font-semibold text-action hover:underline underline-offset-4">
           View all <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
@@ -154,9 +158,35 @@ const Home = () => {
             </div>
           </section>
 
-          <Row title="Thekua" to="/products?category=thekua" products={thekuaRow} />
+          <Row title="Thekua" note="Fried fresh in our kitchen after you order" to="/products?category=thekua" products={thekuaRow} />
 
-          <Row title="Makhana & Sattu" to="/products" products={pantryRow} />
+          <Row title="Makhana & Sattu" note="Roasted in desi ghee, or ground from roasted chana" to="/products" products={pantryRow} />
+
+          {/* Story */}
+          <section aria-labelledby="story-title" className="container-page py-10 md:py-16">
+            <div className="rounded-2xl bg-[#F6EAD4] border border-sand/60 px-5 py-10 md:px-14 md:py-14 grid md:grid-cols-[0.9fr_1.1fr] gap-10 md:gap-14 items-center">
+              <div className="relative max-w-[360px] w-full mx-auto">
+                <figure className="bg-white p-2.5 pb-3 shadow-[0_12px_30px_-12px_rgba(34,22,15,0.45)] -rotate-2 w-[86%]">
+                  <img {...imgProps('/packaging/real-thekua-basket.jpg', '(min-width: 768px) 30vw, 80vw')} alt="Fresh thekua in a basket" width="600" height="600" loading="lazy" decoding="async" className="w-full aspect-square object-cover" />
+                  <figcaption className="pt-2 text-center text-[13px] text-ink-soft">Today's batch</figcaption>
+                </figure>
+                <MithilaSun className="absolute -top-8 -right-2 w-32 md:w-40 h-auto" id="home-sun" />
+                <MithilaFishPair className="absolute -bottom-8 right-0 w-24 md:w-28 h-auto" id="home-fish" />
+              </div>
+              <div>
+                <p className="text-[13px] font-semibold text-desi-terracotta mb-3">Our kitchen</p>
+                <h2 id="story-title" className="font-display font-bold text-[30px] leading-[36px] md:text-[44px] md:leading-[50px] text-ink tracking-[-0.01em]">Made in a village kitchen in Bihar</h2>
+                <p className="mt-4 text-[17px] leading-[1.7] text-ink-soft max-w-xl">
+                  Every pack starts after you order. The dough is kneaded with gud and desi ghee, pressed in a wooden
+                  saancha and fried on a low flame, the same way it is made at home for Chhath.
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Link to="/what-is-thekua" className="inline-flex items-center h-12 px-6 rounded-md bg-ink text-white font-semibold">What is thekua?</Link>
+                  <Link to="/about" className="inline-flex items-center h-12 px-6 rounded-md border border-ink text-ink font-semibold">Our story</Link>
+                </div>
+              </div>
+            </div>
+          </section>
 
         </>
       )}

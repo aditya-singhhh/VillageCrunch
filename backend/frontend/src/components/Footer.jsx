@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Facebook, Instagram, Mail, Phone, ChevronDown } from 'lucide-react';
 import Logo from './Logo';
+import { MithilaBorder } from './mithila/Mithila';
 
 const SHOP = [
   { to: '/products', label: 'All products' },
@@ -54,6 +55,8 @@ const Section = ({ title, children }) => {
 };
 
 const Footer = () => (
+  <>
+  <MithilaBorder className="w-full h-6 md:h-7 block" id="ft-bd" />
   <footer className="bg-brand-dark text-cream mt-0">
     <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-10 pt-8 md:pt-10 pb-5">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-x-10 gap-y-2 md:gap-y-8">
@@ -93,6 +96,7 @@ const Footer = () => (
       </div>
     </div>
   </footer>
+  </>
 );
 
 export default Footer;
