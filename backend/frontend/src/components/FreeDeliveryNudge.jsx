@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Truck, Plus } from 'lucide-react';
 import { getProducts } from '../utils/api';
 import { useCart } from '../context/CartContext';
-import { firstOrderMinimum } from '../utils/autoPromo';
 import { formatINR } from '../utils/format';
 import { imgSrc } from '../utils/img';
 
@@ -10,23 +9,12 @@ let productCache = null;
 
 /**
  * "Add ₹31 more for FREE delivery" with a progress bar and one small item to add.
- * Target = the first-order free-delivery minimum when the shopper is eligible for it
- * (e.g. ₹399), otherwise the store's free-shipping threshold (e.g. ₹500).
+ * Target = the store's free-shipping threshold (₹299).
  */
-const FreeDeliveryNudge = ({ subtotal, shipping, freeThreshold, userId, compact = false }) => {
+const FreeDeliveryNudge = ({ subtotal, shipping, freeThreshold, compact = false }) => {
   const { cartItems, addToCart } = useCart();
-  const [firstMin, setFirstMin] = useState(null);
   const [products, setProducts] = useState(productCache || []);
   const [adding, setAdding] = useState(false);
-
-  // Is this shopper still eligible for first-order free delivery, and from what amount?
-  useEffect(() => {
-    let live = true;
-    if (shipping > 0 && cartItems.length) {
-      firstOrderMinimum(cartItems, userId).then((m) => { if (live) setFirstMin(m); });
-    }
-    return () => { live = false; };
-  }, [shipping, userId, cartItems.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (productCache) return;
@@ -37,7 +25,7 @@ const FreeDeliveryNudge = ({ subtotal, shipping, freeThreshold, userId, compact 
     }).catch(() => {});
   }, []);
 
-  const target = firstMin && (!freeThreshold || firstMin < freeThreshold) ? firstMin : freeThreshold;
+  const target = freeThreshold;
   const remaining = target ? Math.max(0, Math.ceil(target - subtotal)) : 0;
   if (!(shipping > 0) || !target || remaining <= 0) return null;
 
@@ -58,7 +46,7 @@ const FreeDeliveryNudge = ({ subtotal, shipping, freeThreshold, userId, compact 
     <div className={`rounded-lg border border-leaf/40 bg-leaf-tint/50 ${compact ? 'p-3' : 'p-4'}`}>
       <p className="flex items-center gap-2 text-sm text-ink">
         <Truck className="w-4 h-4 text-leaf flex-shrink-0" aria-hidden="true" />
-        <span>Add <strong>{formatINR(remaining)}</strong> more for <strong className="text-leaf">FREE delivery</strong>{firstMin && remaining <= Math.ceil(firstMin - subtotal) ? <> + <strong className="text-leaf">₹50 off</strong> your first order</> : ''}</span>
+        <span>Add <strong>{formatINR(remaining)}</strong> more for <strong className="text-leaf">FREE delivery</strong></span>
       </p>
       <div className="mt-2 h-2 rounded-full bg-white overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={target} aria-valuenow={Math.min(subtotal, target)} aria-label="Progress to free delivery">
         <div className="h-full bg-leaf" style={{ width: `${Math.min(100, (subtotal / target) * 100)}%` }} />

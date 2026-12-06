@@ -11,7 +11,6 @@ import ScrollProgressBar from './components/ScrollProgressBar';
 const AIChatbot = lazy(() => import('./components/AIChatbot'));
 import BottomNav from './components/BottomNav';
 import AnnouncementBar from './components/AnnouncementBar';
-import WelcomePopup from './components/WelcomePopup';
 import AnalyticsSetup from './utils/analytics.jsx';
 const Home = lazy(() => import('./pages/Home'));
 const Products = lazy(() => import('./pages/Products'));
@@ -67,7 +66,7 @@ const Shell = () => {
   return (
     <div className={`flex flex-col min-h-screen ${isAdmin ? 'bg-paper' : 'bg-brand-dark'} ${bottomPad}`}>
       {!isAdmin && <AnnouncementBar />}
-      {!isAdmin && <WelcomePopup />}
+      {/* First-order popup paused: prices are now the same for everyone (no welcome code). */}
       <Navbar />
       <main id="main" className="flex-grow bg-paper min-h-[100svh]">
         <Suspense fallback={<div className="min-h-[100svh]" aria-busy="true" />}>

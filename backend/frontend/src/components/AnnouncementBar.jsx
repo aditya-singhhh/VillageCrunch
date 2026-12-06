@@ -31,7 +31,7 @@ const AnnouncementBar = () => {
   return (
     <div className="bg-brand text-cream text-[13px] relative">
       <button type="button" onClick={go} className="block w-full text-center py-2 px-12">
-        Welcome offer: <strong className="font-semibold text-white">₹50 off + FREE delivery</strong> on your first order of ₹499+
+        Shuddh desi ghee thekua <strong className="font-semibold text-white">₹399</strong> on online payment · <strong className="font-semibold text-white">FREE delivery</strong> on ₹299+
       </button>
       <button
         onClick={dismiss}
