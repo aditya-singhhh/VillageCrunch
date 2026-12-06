@@ -24,8 +24,8 @@ const ShippingPolicy = () => (
       </>],
       ['Where we deliver', <p key="w">We deliver to PIN codes that Delhivery serves across India. If your PIN code is not served, the product page will tell you before you order. We do not ship outside India at the moment.</p>],
       ['Delivery charges', <>
-        <p><b>Your first order ships free.</b> For other orders, any delivery charge is shown clearly at checkout before you pay.</p>
-        <p>Cash on delivery (where available) has an extra <b>₹49</b> handling charge, shown at checkout. Paying online avoids it.</p>
+        <p><b>Delivery is free on orders of ₹299 or more.</b> Below that, delivery is ₹69, shown clearly at checkout before you pay.</p>
+        <p>Cash on delivery is available with no extra charge. Paying online (UPI / card) saves ₹50 on orders of ₹449 or more.</p>
       </>],
       ['Tracking your order', <p key="t">Once your order is shipped we send the tracking number on WhatsApp/SMS. You can also see the status any time under <Link className="text-action underline" to="/orders">My orders</Link>.</p>],
       ['Address and delivery attempts', <>

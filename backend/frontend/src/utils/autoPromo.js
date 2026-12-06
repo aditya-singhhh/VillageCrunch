@@ -4,7 +4,7 @@ const OFF_KEY = 'vc-first-off';
 export const AUTO_CODE = 'FIRST';
 const WELCOME_KEY = 'vc-welcome-code';
 /** Offers shown in the cart, best first. The server decides who is eligible. */
-export const OFFER_CODES = ['WELCOME20'];
+export const OFFER_CODES = [];
 const OFFER_TEXT = {
   WELCOME20: '₹50 off + free delivery on your first order of ₹499+',
 };

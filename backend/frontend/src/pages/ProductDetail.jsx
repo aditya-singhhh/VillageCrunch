@@ -435,10 +435,10 @@ const ProductDetail = () => {
   const bundleOptions = packOptions.filter(p => p.isBundle);
   // Show the price a first-time buyer actually pays (₹50 off from ₹499, applied at checkout) as the main price,
   // and point to a cheaper recipe when there is one, so ad visitors see a price they're comfortable with up front.
-  const firstOrderPrice = product.stock !== 0 && ['thekua', 'gifts'].includes(product.category) && Number(product.price) >= 499
-    ? Number(product.price) - 50 : 0;
-  // Extra saving for paying online (store setting), shown next to the first-order price
+  // Paying online saves a fixed amount (store setting) on orders above a minimum; show that price first.
   const prepaidOff = Number(settings?.pricing?.prepaidDiscount) > 0 && product?.price >= (Number(settings?.pricing?.prepaidMinOrder) || 0) ? Number(settings.pricing.prepaidDiscount) : 0;
+  const onlinePrice = product.stock !== 0 && prepaidOff > 0 && Number(product.price) - prepaidOff >= 1 ? Number(product.price) - prepaidOff : 0;
+  const mrp = Number(product.originalPrice) > Number(product.price) ? Number(product.originalPrice) : 0;
   const cheaperChoice = variantOptions
     .filter((v) => v.value !== product.variant && v.price && v.price < Number(product.price))
     .sort((a, b) => a.price - b.price)[0];
@@ -626,16 +626,15 @@ const ProductDetail = () => {
 
             {/* Price */}
             <div className="mt-4">
-              {firstOrderPrice ? (
+              {onlinePrice ? (
                 <div className="flex items-baseline flex-wrap gap-x-3 gap-y-1">
-                  <span className="text-[30px] md:text-[34px] leading-9 font-semibold text-leaf tabular-nums">{formatINR(firstOrderPrice)}</span>
-                  <span className="text-base font-semibold text-leaf">on your first order</span>
-                  {prepaidOff > 0 && firstOrderPrice - prepaidOff >= 1 && (
-                    <span className="w-full text-sm font-semibold text-ink">
-                      or <span className="text-leaf tabular-nums">{formatINR(firstOrderPrice - prepaidOff)}</span> when you pay online (UPI / card)
-                    </span>
-                  )}
-                  <span className="w-full text-sm text-ink-soft">Usual price <span className="tabular-nums">{formatINR(product.price)}</span></span>
+                  <span className="text-[30px] md:text-[34px] leading-9 font-semibold text-leaf tabular-nums">{formatINR(onlinePrice)}</span>
+                  <span className="text-base font-semibold text-leaf">when you pay online (UPI / card)</span>
+                  {mrp > 0 && <span className="text-sm font-semibold text-leaf">{formatINR(mrp - onlinePrice)} OFF</span>}
+                  <span className="w-full text-sm text-ink-soft">
+                    <span className="tabular-nums">{formatINR(product.price)}</span> Cash on Delivery
+                    {mrp > 0 && <> &middot; MRP <span className="line-through tabular-nums">{formatINR(mrp)}</span></>}
+                  </span>
                 </div>
               ) : (
               <div className="flex items-baseline flex-wrap gap-x-3 gap-y-1">
@@ -666,7 +665,7 @@ const ProductDetail = () => {
               {/* Say the COD charge up front so the checkout total isn't a surprise. */}
               {Number(settings?.pricing?.prepaidDiscount) > 0 && product.price >= (Number(settings?.pricing?.prepaidMinOrder) || 0) ? (
                 <p className="text-xs text-ink-mute mt-1">
-                  Cash on Delivery available &middot; Pay online (UPI / card) and save ₹{Number(settings.pricing.prepaidDiscount)} more
+                  Cash on Delivery available, no extra charge
                 </p>
               ) : Number(settings?.pricing?.codCharges) > 0 && (
                 <p className="text-xs text-ink-mute mt-1">
@@ -676,11 +675,8 @@ const ProductDetail = () => {
               {!outOfStock && ['thekua', 'gifts'].includes(product.category) && (
                 <>
                   <p className="mt-3 rounded-md bg-leaf-tint px-3 py-2 text-sm text-ink">
-                    {product.price >= 499 ? (
-                      <><span className="font-semibold text-leaf">₹50 off + free delivery</span> on your first order, applied automatically at checkout.</>
-                    ) : (
-                      <><span className="font-semibold text-leaf">Free delivery from ₹499</span>. First order of ₹499+? ₹50 off, applied automatically.</>
-                    )}
+                    <span className="font-semibold text-leaf">Free delivery</span> on orders of ₹299+.
+                    {onlinePrice ? <> Pay online and save <span className="font-semibold text-leaf">₹{prepaidOff}</span>, no code needed.</> : null}
                   </p>
                   <ul className="mt-3 grid grid-cols-3 gap-2 text-center text-xs text-ink-soft" aria-label="Why VillageCrunch">
                     {product.isBundle ? (

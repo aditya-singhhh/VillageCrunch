@@ -214,7 +214,7 @@ const AIChatbot = () => {
         '🧂 Classic Salted\n' +
         '🌿 Natural Plain\n\n' +
         '💰 ₹199-299 | 100gm\n' +
-        '🚚 Free delivery from ₹499';
+        '🚚 Free delivery on orders of ₹299+';
     }
 
     // Thekua - Quick info
@@ -281,10 +281,10 @@ const AIChatbot = () => {
       ]);
       return '💰 **Best Prices!**\n\n' +
         '🌰 Makhana: ₹199-299\n' +
-        '🍪 Thekua 400 g: Shuddh Desi Ghee ₹499 · Regular ₹299\n' +
+        '🍪 Thekua 400 g: Shuddh Desi Ghee ₹449 (₹399 online) · Regular ₹299\n' +
         '\n' +
         '🎉 **Offers:**\n' +
-        '✅ First order: ₹50 off + free delivery on orders of ₹499+ (Shuddh 400 g is just ₹449)\n' +
+        '✅ Pay online and save ₹50 (orders ₹449+)\n✅ Free delivery on orders of ₹299+\n' +
         '✅ Corporate gifting rates for 25+ boxes';
     }
 
@@ -299,7 +299,7 @@ const AIChatbot = () => {
         '📍 Bihar/Jharkhand: ~2–4 days after dispatch\n' +
         '📍 Kolkata/East: ~4–6 days · Delhi/North: ~5–7 days\n' +
         '📍 Mumbai, Pune, Hyderabad, Bangalore: ~7–10 days\n\n' +
-        '✅ First order ships free\n' +
+        '✅ Free delivery on orders of ₹299+\n' +
         '✅ Tracking on WhatsApp/SMS\n' +
         'Enter your PIN on any product page for exact dates.';
     }
