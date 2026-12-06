@@ -12,7 +12,7 @@ const steps = [
 
 const values = [
   { icon: ChefHat, title: 'Made after you order', text: 'No warehouse stock. Every pack starts in our kitchen once your order comes in.' },
-  { icon: Leaf, title: 'Simple ingredients', text: 'Wheat flour, jaggery and desi ghee in our Shuddh thekua. No maida, no refined sugar, no preservatives.' },
+  { icon: Leaf, title: 'Simple ingredients', text: 'Whole-wheat atta, gud or cheeni, and desi ghee. No maida, no preservatives.' },
   { icon: MapPin, title: "Bihar's own recipes", text: 'Thekua, nimki and makhana made the way they are made at home in Bihar.' },
   { icon: MessageCircle, title: 'A real person on WhatsApp', text: 'Questions about your order? Message us and the kitchen team replies.' },
 ];
