@@ -647,6 +647,20 @@ const ProductDetail = () => {
                 )}
               </div>
               )}
+              {/* Our differentiator: the Shuddh range is fried in desi ghee too, not just made with ghee in the dough */}
+              {product.category === 'thekua' && !product.isBundle && !product.oilFried && /desi ghee/i.test(product.name || '') && (
+                <div className="mt-3 rounded-md border border-gold/50 bg-cream px-3 py-2">
+                  <p className="text-sm font-semibold text-ink">🧈 Fried in shuddh desi ghee, not oil</p>
+                  <p className="text-xs text-ink-soft mt-0.5">Most thekua uses ghee only in the dough. Ours is made with desi ghee and fried in it too.</p>
+                </div>
+              )}
+              {product.category === 'thekua' && !product.isBundle && (
+                <ul className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold text-ink-soft" aria-label="What's in it">
+                  {['No maida', 'No palm oil', 'No preservatives', 'Handmade', 'Made in Bihar'].map((t) => (
+                    <li key={t} className="rounded-full border border-line bg-white px-2.5 py-1">{t}</li>
+                  ))}
+                </ul>
+              )}
               {cheaperChoice && (
                 <Link
                   to={`/product/${cheaperChoice.to}`}
@@ -687,7 +701,7 @@ const ProductDetail = () => {
                       <li className="rounded-md border border-line bg-white px-1 py-2"><span className="block font-semibold text-ink">Pure desi ghee</span>fried in ghee, no oil</li>
                     )}
                     <li className="rounded-md border border-line bg-white px-1 py-2"><span className="block font-semibold text-ink">Made after</span>you order</li>
-                    <li className="rounded-md border border-line bg-white px-1 py-2"><span className="block font-semibold text-ink">Ships in</span>1–2 days</li>
+                    <li className="rounded-md border border-line bg-white px-1 py-2"><span className="block font-semibold text-ink">Fried on date</span>written on every box</li>
                   </ul>
                   <p className="mt-2 text-xs text-ink-mute">Ordered by families in Assam, Telangana, Karnataka, Delhi, West Bengal and Maharashtra.</p>
                 </>
