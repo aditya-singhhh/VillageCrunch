@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Promocode = require('../models/Promocode');
+const { isReturningCustomer } = require('../services/returningCustomer');
 const Campaign = require('../models/Campaign');
 const Product = require('../models/Product');
 const { protect, admin } = require('../middleware/auth');
@@ -172,6 +173,15 @@ router.post('/validate', async (req, res) => {
         message: `You have already used this promocode. Each user can use this promocode only ${promocode.userUsageLimit} time(s).`,
         userUsageLimit: promocode.userUsageLimit,
         userUsageCount: promocode.usedBy ? promocode.usedBy.filter(u => u.user && u.user.toString() === userId).length : 0
+      });
+    }
+
+    if (promocode.returningCustomersOnly && !(await isReturningCustomer(userId))) {
+      return res.status(400).json({
+        valid: false,
+        message: userId
+          ? `${promocode.code} is for customers who have ordered from us before.`
+          : `Log in with the number you ordered with to use ${promocode.code}.`,
       });
     }
 

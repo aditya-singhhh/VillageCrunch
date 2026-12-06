@@ -9,6 +9,7 @@ const Product = require('../models/Product');
 const { comboSaving } = require('./combos');
 const Settings = require('../models/Settings');
 const Promocode = require('../models/Promocode');
+const { isReturningCustomer } = require('./returningCustomer');
 
 const MAX_QTY_PER_ITEM = 50;
 const MAX_LINE_ITEMS = 50;
@@ -123,6 +124,9 @@ async function priceCart({
     if (!promo) throw new PricingError('Promocode is not valid', 'PROMO_INVALID');
     if (!promo.canUserUse(userId)) {
       throw new PricingError('You have already used this promocode', 'PROMO_USED');
+    }
+    if (promo.returningCustomersOnly && !(await isReturningCustomer(userId))) {
+      throw new PricingError(`${promo.code} is for customers who have ordered from us before`, 'PROMO_RETURNING_ONLY');
     }
     const categories = [...new Set(pricedLines.map((l) => l.category).filter(Boolean))];
     const result = promo.calculateDiscount(

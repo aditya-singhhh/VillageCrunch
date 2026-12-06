@@ -60,6 +60,8 @@ const promocodeSchema = new mongoose.Schema({
     default: 1, // How many times one user can use this code
   },
   // A percentage/fixed code can also make delivery free
+  // Only customers with an earlier (not cancelled) order can use it, e.g. WAPAS50
+  returningCustomersOnly: { type: Boolean, default: false },
   includesFreeShipping: {
     type: Boolean,
     default: false,
