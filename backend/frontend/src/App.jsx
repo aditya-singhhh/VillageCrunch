@@ -36,6 +36,7 @@ const CustomerSupport = lazy(() => import('./pages/CustomerSupport'));
 import ProtectedRoute from './components/ProtectedRoute';
 const OrdersDetail = lazy(() => import('./pages/OrderDetail'));
 const Thekua = lazy(() => import('./pages/Thekua'));
+const WhatIsThekua = lazy(() => import('./pages/WhatIsThekua'));
 const AdminGhar = lazy(() => import('./pages/AdminGhar'));
 
 // The chat assistant loads only after the page is idle, so it never slows the first screen.
@@ -80,6 +81,7 @@ const Shell = () => {
                 <Route path="/admin/ghar" element={<ProtectedRoute adminOnly={true}><AdminGhar /></ProtectedRoute>} />
                 <Route path="/ghar" element={<Navigate to="/thekua" replace />} />
                 <Route path="/thekua" element={<Thekua />} />
+                <Route path="/what-is-thekua" element={<WhatIsThekua />} />
                 <Route path="/diwali" element={<Navigate to="/products?category=thekua" replace />} />
                 <Route path="/" element={<Home />} />
                 <Route path="/products" element={<Products />} />
