@@ -8,6 +8,7 @@ import { Star, ShoppingCart, Heart, Leaf, RefreshCw, CreditCard, ChevronLeft, Ch
 import toast from 'react-hot-toast';
 import ReviewForm from '../components/ReviewForm';
 import ReviewList from '../components/ReviewList';
+import UnboxingVideo from '../components/UnboxingVideo';
 import SEOHead from '../components/SEOHead';
 import ProductCard from '../components/ProductCard';
 import useStoreSettings from '../hooks/useStoreSettings';
@@ -703,6 +704,7 @@ const ProductDetail = () => {
                     <li className="rounded-md border border-line bg-white px-1 py-2"><span className="block font-semibold text-ink">Made after</span>you order</li>
                     <li className="rounded-md border border-line bg-white px-1 py-2"><span className="block font-semibold text-ink">Fried on date</span>written on every box</li>
                   </ul>
+                  {!product.isBundle && <UnboxingVideo className="mt-3" />}
                   <p className="mt-2 text-xs text-ink-mute">Ordered by families in Assam, Telangana, Karnataka, Delhi, West Bengal and Maharashtra.</p>
                 </>
               )}
