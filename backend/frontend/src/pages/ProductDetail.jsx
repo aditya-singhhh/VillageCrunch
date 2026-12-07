@@ -448,8 +448,9 @@ const ProductDetail = () => {
     .slice(0, 4);
   const isMasalaProduct = product.category === 'masala';
 
-  const avg = averageRating(product.reviews);
-  const reviewCount = product.reviews?.length || 0;
+  // The page first paints from a snapshot without reviews: use its counts so the rating line doesn't pop in
+  const avg = product.reviews ? averageRating(product.reviews) : Number(product.rating) || 0;
+  const reviewCount = product.reviews ? product.reviews.length : Number(product.numReviews) || 0;
   const discount = discountPercent(product.price, product.originalPrice);
   const perUnit = unitPrice(product.price, product.weight);
   const outOfStock = product.stock === 0;
