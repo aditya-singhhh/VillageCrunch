@@ -331,6 +331,16 @@ router.get('/:id', protect, async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to view this order' });
     }
 
+    // Courier tracking older than 30 min: refresh it (never waits more than 3 s)
+    const d = order.delhivery;
+    if (d?.awb && !['delivered', 'returned', 'cancelled'].includes(order.status)
+      && (!d.syncedAt || Date.now() - new Date(d.syncedAt).getTime() > 30 * 60 * 1000)) {
+      await Promise.race([
+        require('../services/delhivery').syncOrder(order).catch((e) => console.warn('Tracking sync:', e.message)),
+        new Promise((r) => setTimeout(r, 3000)),
+      ]);
+    }
+
     res.json(order);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -363,6 +373,11 @@ router.put('/:id/pay', protect, admin, async (req, res) => {
 // @access  Private/Admin
 router.get('/', protect, admin, async (req, res) => {
   try {
+    // Pull fresh courier tracking first (at most every 10 min; never waits more than 4 s)
+    await Promise.race([
+      require('../services/delhivery').syncTracking().catch((e) => console.warn('Tracking sync:', e.message)),
+      new Promise((r) => setTimeout(r, 4000)),
+    ]);
     const orders = await Order.find({})
       .populate('user', 'name email phone')
       .populate('items.product', 'name image price')
@@ -494,14 +509,38 @@ router.get('/:id/delhivery/quote', protect, admin, async (req, res) => {
   } catch (e) { dlFail(res, e); }
 });
 
-// @route POST /api/orders/:id/delhivery/book  (admin) - create shipment, request pickup, mark shipped
+// @route POST /api/orders/delhivery/sync  (admin) - refresh tracking of every open Delhivery shipment now
+router.post('/delhivery/sync', protect, admin, async (req, res) => {
+  try { res.json(await delhivery.syncTracking({ force: true })); } catch (e) { dlFail(res, e); }
+});
+
+// @route POST /api/orders/delhivery/sync-tick  (public) - scheduled wake-up; runs at most every 10 min, says nothing back
+router.post('/delhivery/sync-tick', async (req, res) => {
+  // Waits for the run (Cloud Run pauses work done after the reply), but never longer than 25 s
+  await Promise.race([
+    delhivery.syncTracking().catch((e) => console.warn('Tracking sync:', e.message)),
+    new Promise((r) => setTimeout(r, 25000)),
+  ]);
+  res.json({ ok: true });
+});
+
+// @route POST /api/orders/:id/delhivery/track  (admin) - refresh this order's tracking now
+router.post('/:id/delhivery/track', protect, admin, async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    await delhivery.syncOrder(order);
+    res.json({ ...dlOut(order), isPaid: order.isPaid, isDelivered: order.isDelivered });
+  } catch (e) { dlFail(res, e); }
+});
+
+// @route POST /api/orders/:id/delhivery/book  (admin) - create shipment, request pickup (shipped once picked up)
 router.post('/:id/delhivery/book', protect, admin, async (req, res) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
     const user = await User.findById(order.user).catch(() => null);
     const booked = await delhivery.book(order, { parcel: parcelFrom(req.body?.parcel), mode: req.body?.mode === 'Express' ? 'Express' : 'Surface', pickup: req.body?.pickup || {} }, user || {});
-    if (booked.status === 'shipped') require('../services/whatsapp').notify(booked, 'shipped').catch(() => {});
     res.json(dlOut(booked));
   } catch (e) { dlFail(res, e); }
 });

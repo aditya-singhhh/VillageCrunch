@@ -674,6 +674,7 @@ export const getDelhiveryQuote = async (orderId, parcel = {}) => (await api.get(
 export const bookDelhivery = async (orderId, parcel, mode = 'Surface', pickup = {}) => (await api.post(`/orders/${orderId}/delhivery/book`, { parcel, mode, pickup })).data;
 export const getDelhiveryLabel = async (orderId) => (await api.get(`/orders/${orderId}/delhivery/label`)).data;
 export const cancelDelhivery = async (orderId) => (await api.post(`/orders/${orderId}/delhivery/cancel`)).data;
+export const trackDelhivery = async (orderId) => (await api.post(`/orders/${orderId}/delhivery/track`)).data;
 export const getShiprocket = async () => (await api.get('/settings/shiprocket')).data;
 export const saveShiprocket = async (body) => (await api.put('/settings/shiprocket', body)).data;
 export const getShiprocketCouriers = async (orderId, parcel = {}) => (await api.get(`/orders/${orderId}/shiprocket/couriers`, { params: parcel })).data;

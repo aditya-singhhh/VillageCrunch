@@ -1,0 +1,17 @@
+name: Order sync
+# Every hour, wakes the site so it pulls Delhivery tracking and moves orders to
+# shipped / delivered / returned by itself. Safe: the endpoint runs at most every 10 minutes.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Sync Delhivery tracking
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://villagecrunch.in' }}
+        run: curl -fsS -X POST --max-time 60 "$SITE_URL/api/orders/delhivery/sync-tick"

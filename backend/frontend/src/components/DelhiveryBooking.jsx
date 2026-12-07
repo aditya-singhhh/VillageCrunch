@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Truck, ExternalLink, FileText } from 'lucide-react';
+import { Truck, ExternalLink, FileText, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getDelhiveryQuote, bookDelhivery, getDelhiveryLabel, cancelDelhivery } from '../utils/api';
+import { getDelhiveryQuote, bookDelhivery, getDelhiveryLabel, cancelDelhivery, trackDelhivery } from '../utils/api';
+
+const when = (v) => (v ? new Date(v).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 
 const trackUrl = (awb) => `https://www.delhivery.com/track-v2/package/${encodeURIComponent(awb)}`;
 
@@ -13,6 +15,7 @@ const DelhiveryBooking = ({ order, onBooked }) => {
   const [weight, setWeight] = useState('');
   const [otherPickup, setOtherPickup] = useState(false);
   const [pickup, setPickup] = useState({ location: '', pincode: '' });
+  const [refreshing, setRefreshing] = useState(false);
   const d = order.delhivery || {};
   if (order.shiprocket?.awb) return null; // booked elsewhere
 
@@ -23,10 +26,24 @@ const DelhiveryBooking = ({ order, onBooked }) => {
     };
     return (
       <div className="rounded-md border border-leaf bg-leaf-tint p-3 text-sm">
-        <p className="font-semibold text-leaf flex items-center gap-2"><Truck className="w-4 h-4" /> Booked with Delhivery</p>
+        <p className="font-semibold text-leaf flex items-center gap-2"><Truck className="w-4 h-4" /> Delhivery: {d.state || 'Booked'}</p>
+        {d.scan && <p className="mt-1 text-ink-soft">{d.scan}{d.location ? ` · ${d.location}` : ''}{d.scanAt ? ` · ${when(d.scanAt)}` : ''}</p>}
+        <p className="text-xs text-ink-mute">{d.syncedAt ? `Tracking checked ${when(d.syncedAt)}` : 'Tracking not checked yet'} · updates by itself</p>
         <p className="mt-1">AWB <span className="font-mono font-semibold">{d.awb}</span>{d.mode ? ` · ${d.mode}` : ''}{d.pickupRequested ? ' · pickup requested' : ''}</p>
         {d.pickupLocation && <p className="text-xs text-ink-mute">Pickup: {d.pickupLocation}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={async () => {
+              try { setRefreshing(true); const r = await trackDelhivery(order._id); onBooked?.(r); toast.success(r.delhivery?.state ? `Now: ${r.delhivery.state}` : 'Tracking checked'); }
+              catch (e) { toast.error(e.response?.data?.message || 'Could not check tracking'); }
+              finally { setRefreshing(false); }
+            }}
+            className="btn-secondary btn-sm inline-flex items-center gap-1"
+          >
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh tracking
+          </button>
           <button type="button" onClick={label} className="btn-secondary btn-sm inline-flex items-center gap-1"><FileText className="w-4 h-4" /> Label</button>
           <a href={trackUrl(d.awb)} target="_blank" rel="noreferrer" className="btn-secondary btn-sm inline-flex items-center gap-1"><ExternalLink className="w-4 h-4" /> Tracking link</a>
           <button type="button" onClick={() => { navigator.clipboard?.writeText(trackUrl(d.awb)); toast.success('Tracking link copied'); }} className="btn-secondary btn-sm">Copy link</button>
