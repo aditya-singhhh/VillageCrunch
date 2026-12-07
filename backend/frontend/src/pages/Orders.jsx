@@ -182,6 +182,7 @@ const Orders = () => {
       processing: 'bg-cream text-brand',
       shipped: 'bg-cream text-brand',
       delivered: 'bg-leaf-tint text-leaf',
+      returned: 'bg-berry-tint text-berry',
       cancelled: 'bg-berry-tint text-berry',
     };
     return colors[status] || colors.pending;

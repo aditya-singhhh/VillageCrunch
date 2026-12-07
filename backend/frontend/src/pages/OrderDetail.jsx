@@ -46,6 +46,8 @@ const OrdersDetail = () => {
   const STEPS = ['pending', 'confirmed', 'shipped', 'delivered'];
   const LABELS = { pending: 'Placed', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered' };
   const cancelled = order.status === 'cancelled';
+  const returned = order.status === 'returned';
+  const courier = order.delhivery?.state;
   const current = Math.max(0, STEPS.indexOf(order.status === 'processing' ? 'confirmed' : order.status));
   const addr = order.shippingAddress;
 
@@ -58,8 +60,8 @@ const OrdersDetail = () => {
 
         {/* Status timeline */}
         <section className="panel mt-6" aria-label="Order status">
-          {cancelled ? (
-            <p className="flex items-center gap-2 font-semibold text-berry"><XCircle className="w-5 h-5" aria-hidden="true" /> This order was cancelled</p>
+          {cancelled || returned ? (
+            <p className="flex items-center gap-2 font-semibold text-berry"><XCircle className="w-5 h-5" aria-hidden="true" /> {cancelled ? 'This order was cancelled' : 'This parcel could not be delivered and is going back to us. Message us and we will sort it out.'}</p>
           ) : (
             <ol className="grid grid-cols-4 gap-1">
               {STEPS.map((st, i) => {
@@ -75,6 +77,9 @@ const OrdersDetail = () => {
                 );
               })}
             </ol>
+          )}
+          {courier && !cancelled && (
+            <p className="mt-4 text-sm text-ink-soft">Courier update: <span className="font-semibold text-ink">{courier}</span>{order.delhivery?.location ? ` · ${String(order.delhivery.location).replace(/_/g, ' ')}` : ''}</p>
           )}
         </section>
 

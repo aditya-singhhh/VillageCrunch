@@ -2,7 +2,9 @@
  * Delhivery One courier booking for admin (direct, no aggregator).
  *
  * Flow for one order: quote (serviceability + freight) -> book (create shipment = AWB,
- * request pickup, get label) -> order is marked shipped with the AWB as tracking number.
+ * request pickup, get label) -> order stays "processing" (booked, awaiting pickup) with the AWB as
+ * tracking number. From then on syncTracking() follows Delhivery's tracking and moves the order to
+ * shipped (picked up), delivered, or returned (RTO) by itself.
  *
  * Needs the live API token from Delhivery One (Settings -> API and MCP Setup) and the
  * pickup location name exactly as in Delhivery One (Settings -> Pickup Locations).
@@ -156,7 +158,9 @@ async function book(order, { parcel: overrides = {}, mode = 'Surface', pickup = 
   const prev = order.delhivery?.toObject ? order.delhivery.toObject() : (order.delhivery || {});
   order.delhivery = { ...prev, awb: String(pkg.waybill), bookedAt: new Date(), weight: parcel.weight, mode: mode === 'Express' ? 'Express' : 'Surface', pickupLocation: cfg.pickupLocation };
   order.trackingNumber = String(pkg.waybill);
-  if (['pending', 'confirmed', 'processing'].includes(order.status)) order.status = 'shipped';
+  // Booked is not shipped: it only becomes "shipped" once Delhivery picks it up (see syncTracking)
+  if (['pending', 'confirmed'].includes(order.status)) order.status = 'processing';
+  order.delhivery.state = 'Awaiting pickup';
   await order.save();
 
   try { await requestPickup(cfg, 1); order.delhivery = { ...order.delhivery, pickupRequested: true }; }
@@ -229,6 +233,120 @@ async function eta(destPin, mode = 'S') {
   return { served: true, cod: !!svc.cod, tat, city: svc.city, state: svc.state };
 }
 
+/* ---------- Automatic tracking sync ---------- */
+
+const FINAL = ['delivered', 'returned', 'cancelled'];
+const plain = (v) => (v?.toObject ? v.toObject() : (v || {}));
+
+/**
+ * Delhivery status -> our tracking state and order status.
+ * StatusType: UD forward, DL delivered, RT returning (RTO), CN cancelled, LT lost.
+ */
+function readStatus(status = '', type = '') {
+  const s = String(status).toLowerCase();
+  const t = String(type).toUpperCase();
+  if (t === 'CN' || /cancel/.test(s)) return { state: 'Booking cancelled', status: 'processing' };
+  if (t === 'LT' || /\blost\b/.test(s)) return { state: 'Lost by courier', status: 'shipped' };
+  if (t === 'DL' && /rto|return/.test(s)) return { state: 'Returned to us', status: 'returned' };
+  if (t === 'RT' || /^rto|return/.test(s)) return { state: 'Returning to us (RTO)', status: 'returned' };
+  if (t === 'DL' || s === 'delivered') return { state: 'Delivered', status: 'delivered' };
+  if (/manifest|not picked|pickup|open/.test(s)) return { state: 'Awaiting pickup', status: 'processing' };
+  if (/dispatch|out for delivery/.test(s)) return { state: 'Out for delivery', status: 'shipped' };
+  if (/transit|pending|reached|picked|received/.test(s)) return { state: 'In transit', status: 'shipped' };
+  return { state: status || 'Unknown', status: null };
+}
+
+const dateOf = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d : undefined; };
+
+/** Apply one Delhivery Shipment record to the order. Returns the WhatsApp event to send, if any. */
+function applyShipment(order, sh) {
+  const st = sh?.Status || {};
+  const { state, status } = readStatus(st.Status, st.StatusType);
+  const d = plain(order.delhivery);
+  const next = {
+    ...d,
+    state,
+    scan: [st.Status, st.Instructions].filter(Boolean).join(' · ').slice(0, 200),
+    scanAt: dateOf(st.StatusDateTime) || d.scanAt,
+    location: st.StatusLocation || d.location,
+    pickedUpAt: dateOf(sh.PickUpDate) || d.pickedUpAt || (status === 'shipped' || status === 'delivered' ? (dateOf(st.StatusDateTime) || new Date()) : undefined),
+    rtoAt: status === 'returned' ? (d.rtoAt || dateOf(sh.RTOStartedDate) || dateOf(st.StatusDateTime) || new Date()) : d.rtoAt,
+    syncedAt: new Date(),
+  };
+  order.delhivery = next;
+  let event = null;
+  if (status && !FINAL.includes(order.status) && order.status !== status) {
+    order.status = status;
+    if (status === 'shipped') event = 'shipped';
+    if (status === 'delivered') {
+      order.isDelivered = true;
+      order.deliveredAt = dateOf(sh.DeliveryDate) || dateOf(st.StatusDateTime) || new Date();
+      // COD: the courier collected the cash at the door
+      if (isCod(order) && !order.isPaid) { order.isPaid = true; order.paidAt = order.deliveredAt; }
+      event = 'delivered';
+    }
+  }
+  return event;
+}
+
+/** Ask Delhivery for up to 50 AWBs at once. Returns { awb: Shipment }. */
+async function track(cfg, awbs) {
+  const out = {};
+  for (let i = 0; i < awbs.length; i += 50) {
+    const batch = awbs.slice(i, i + 50);
+    const d = await call(cfg, `/api/v1/packages/json/?waybill=${encodeURIComponent(batch.join(','))}`);
+    for (const row of d?.ShipmentData || []) {
+      const sh = row?.Shipment;
+      if (sh?.AWB) out[String(sh.AWB)] = sh;
+    }
+  }
+  return out;
+}
+
+let lastRun = 0;
+let running = null;
+const MIN_GAP_MS = 10 * 60 * 1000;
+
+/**
+ * Follow every open Delhivery shipment and update its order. Runs at most once every 10 minutes
+ * unless forced; overlapping calls share one run. `orders` limits it to those orders.
+ */
+async function syncTracking({ force = false, orders = null } = {}) {
+  if (!orders && running) return running;
+  if (!orders && !force && Date.now() - lastRun < MIN_GAP_MS) return { skipped: true };
+  const work = (async () => {
+    const cfg = await getConfig();
+    if (!cfg.token) return { skipped: true, reason: 'not connected' };
+    const Order = require('../models/Order');
+    const list = orders || (await Order.find({ status: { $nin: FINAL } })).filter((o) => o.delhivery?.awb && !o.isTest);
+    if (!list.length) return { checked: 0, changed: 0 };
+    const found = await track(cfg, [...new Set(list.map((o) => String(o.delhivery.awb)))]);
+    let changed = 0;
+    const notify = require('./whatsapp').notify;
+    for (const order of list) {
+      const sh = found[String(order.delhivery.awb)];
+      if (!sh) continue;
+      const before = `${order.status}|${order.delhivery?.state}|${order.delhivery?.scan}`;
+      const event = applyShipment(order, sh);
+      await order.save();
+      if (before !== `${order.status}|${order.delhivery?.state}|${order.delhivery?.scan}`) changed += 1;
+      if (event) notify(order, event).catch(() => {});
+    }
+    return { checked: list.length, found: Object.keys(found).length, changed };
+  })();
+  if (orders) return work;
+  running = work;
+  try { const r = await work; lastRun = Date.now(); return r; }
+  finally { running = null; }
+}
+
+/** Refresh one order's tracking now (admin button, customer order page). */
+async function syncOrder(order) {
+  if (!order?.delhivery?.awb || order.isTest) return order;
+  await syncTracking({ orders: [order] });
+  return order;
+}
+
 const trackingUrl = (awb) => (awb ? `https://www.delhivery.com/track-v2/package/${encodeURIComponent(awb)}` : '');
 
-module.exports = { getConfig, eta, quote, book, label, cancel, testToken, trackingUrl, shipmentFor, DelhiveryError, __setSender };
+module.exports = { getConfig, eta, quote, book, label, cancel, testToken, trackingUrl, shipmentFor, readStatus, applyShipment, syncTracking, syncOrder, DelhiveryError, __setSender, __resetSync: () => { lastRun = 0; running = null; } };

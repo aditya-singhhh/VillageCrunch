@@ -189,6 +189,16 @@ const Admin = () => {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [syncingTracking, setSyncingTracking] = useState(false);
+  const syncTracking = async () => {
+    try {
+      setSyncingTracking(true);
+      const { data } = await axios.post(`${API_URL}/orders/delhivery/sync`, {}, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } });
+      toast.success(data.skipped ? 'Delhivery is not connected' : `Tracking checked: ${data.checked || 0} parcels, ${data.changed || 0} updated`);
+      fetchOrders();
+    } catch (e) { toast.error(e.response?.data?.message || 'Could not sync tracking'); }
+    finally { setSyncingTracking(false); }
+  };
   const [contactFilterStatus, setContactFilterStatus] = useState('all');
   const [productFilterCategory, setProductFilterCategory] = useState('all');
   const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -318,6 +328,13 @@ const Admin = () => {
       bgColor: 'bg-leaf-tint',
       borderColor: 'border-leaf/30',
       label: 'Delivered',
+    },
+    returned: {
+      icon: AlertCircle,
+      color: 'text-action-dark',
+      bgColor: 'bg-action-tint',
+      borderColor: 'border-action/40',
+      label: 'Returned (RTO)',
     },
     cancelled: {
       icon: XCircle,
@@ -1253,6 +1270,13 @@ const saveSettings = async (e) => {
           </div>
         </div>
 
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-soft">
+          <p>Delhivery orders update by themselves: Booked → Shipped on pickup → Delivered or Returned.</p>
+          <button type="button" onClick={syncTracking} disabled={syncingTracking} className="btn-secondary btn-sm inline-flex items-center gap-1">
+            <Truck className="w-4 h-4" aria-hidden="true" /> {syncingTracking ? 'Checking…' : 'Sync tracking now'}
+          </button>
+        </div>
+
         {/* ✅ Orders Table */}
         <div className="bg-white rounded-lg shadow-card overflow-hidden">
           {filteredOrders.length === 0 ? (
@@ -1285,6 +1309,7 @@ const saveSettings = async (e) => {
                         <StatusIcon className="w-4 h-4 mr-1.5" aria-hidden="true" />
                         <span className="text-xs font-semibold">{status.label}</span>
                       </span>
+                      {order.delhivery?.state && <span className="text-xs text-ink-mute">{order.delhivery.state}</span>}
                       <button
                         onClick={() => { setSelectedOrder(order); setShowModal(true); }}
                         className="btn-secondary btn-sm ml-auto"
@@ -1412,6 +1437,7 @@ const saveSettings = async (e) => {
                           <StatusIcon className="w-4 h-4 mr-2" />
                           <span className="text-sm font-semibold">{status.label}</span>
                         </div>
+                        {order.delhivery?.state && <p className="mt-1 text-xs text-ink-mute">{order.delhivery.state}{order.delhivery.location ? ` · ${order.delhivery.location}` : ''}</p>}
                       </td>
                       <td className="px-4 py-4">
                         <button
@@ -1614,6 +1640,9 @@ const saveSettings = async (e) => {
               {/* Status Update */}
               <div className="border-t pt-4">
                 <h3 className="font-bold text-lg mb-2 text-desi-brown">Update Status</h3>
+                {selectedOrder.delhivery?.awb && (
+                  <p className="mb-3 text-sm text-ink-soft">This order follows Delhivery tracking automatically. Change it here only if something is wrong.</p>
+                )}
                 {!selectedOrder.shiprocket?.awb && !selectedOrder.delhivery?.awb && (
                   <label className="mb-4 block text-sm text-ink-soft">
                     Shipped another way (e.g. Speed Post)? Enter the tracking number, then tap Shipped:

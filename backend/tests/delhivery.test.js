@@ -5,6 +5,7 @@ const dl = require('../services/delhivery');
 
 let app;
 const calls = [];
+const trackFor = {};
 const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
 test.before(async () => {
   app = await h.start();
@@ -17,6 +18,10 @@ test.before(async () => {
     if (url.endsWith('/fm/request/new/')) return json(200, { pickup_id: 99 });
     if (url.includes('/api/p/packing_slip')) return json(200, { packages: [{ pdf_download_link: 'https://dl.example/label.pdf' }] });
     if (url.endsWith('/api/p/edit')) return json(200, { status: true });
+    if (url.includes('/api/v1/packages/json/')) {
+      const awbs = decodeURIComponent(url.split('waybill=')[1]).split(',');
+      return json(200, { ShipmentData: awbs.filter((a) => trackFor[a]).map((a) => ({ Shipment: { AWB: a, ...trackFor[a] } })) });
+    }
     return json(404, { error: 'unexpected ' + url });
   });
 });
@@ -37,7 +42,7 @@ test('connect: admin only, bad token rejected, token never returned', async () =
   }
 });
 
-test('quote, book (AWB + pickup + label, marked shipped), cancel and re-book with a new order id', async () => {
+test('quote, book (AWB + pickup + label, awaiting pickup, not shipped), cancel and re-book with a new order id', async () => {
   const admin = await h.makeAdmin();
   const buyer = await h.makeUser();
   const p = await h.makeProduct({ price: 499, stock: 5 });
@@ -54,7 +59,8 @@ test('quote, book (AWB + pickup + label, marked shipped), cancel and re-book wit
 
   const b = await app.api('POST', `/api/orders/${id}/delhivery/book`, {}, admin.token);
   assert.equal(b.status, 200, JSON.stringify(b.body));
-  assert.equal(b.body.status, 'shipped');
+  assert.equal(b.body.status, 'processing', 'booked is not shipped');
+  assert.equal(b.body.delhivery.state, 'Awaiting pickup');
   assert.equal(b.body.trackingNumber, '1234567890123');
   assert.equal(b.body.delhivery.pickupRequested, true);
   assert.match(b.body.delhivery.labelUrl, /label\.pdf$/);
@@ -76,7 +82,7 @@ test('quote, book (AWB + pickup + label, marked shipped), cancel and re-book wit
   assert.equal(c.body.status, 'processing');
   assert.equal(c.body.trackingNumber, '');
   const b2 = await app.api('POST', `/api/orders/${id}/delhivery/book`, {}, admin.token);
-  assert.equal(b2.body.status, 'shipped');
+  assert.equal(b2.body.status, 'processing');
   const sent2 = JSON.parse(new URLSearchParams(calls.filter((x) => x.url.endsWith('/api/cmu/create.json')).pop().body).get('data'));
   assert.equal(sent2.shipments[0].order, `${placed.body.orderNumber}-D2`);
 });
@@ -98,4 +104,59 @@ test('Express mode and another pickup address are passed to Delhivery', async ()
   assert.equal(sent.shipments[0].shipping_mode, 'Express');
   assert.equal(sent.pickup_location.name, 'Patna Home');
   assert.equal(JSON.parse(calls.filter((c) => c.url.endsWith('/fm/request/new/')).pop().body).pickup_location, 'Patna Home');
+});
+
+test('tracking sync: picked up -> shipped, delivered (COD paid), RTO -> returned; never touches cancelled', async () => {
+  const Order = require('../models/Order');
+  const admin = await h.makeAdmin();
+  const buyer = await h.makeUser();
+  const p = await h.makeProduct({ price: 499, stock: 10 });
+  const place = async () => (await app.api('POST', '/api/orders', { items: [{ product: String(p._id), quantity: 1 }], shippingAddress: h.address, paymentInfo: { method: 'cod' } }, buyer.token)).body._id;
+  const ids = [await place(), await place(), await place()];
+  const awbs = ['9000000000001', '9000000000002', '9000000000003'];
+  for (let i = 0; i < 3; i++) {
+    const o = await Order.findById(ids[i]);
+    o.delhivery = { awb: awbs[i] }; o.trackingNumber = awbs[i]; o.status = i === 2 ? 'shipped' : 'processing';
+    await o.save();
+  }
+  trackFor[awbs[0]] = { Status: { Status: 'In Transit', StatusType: 'UD', StatusLocation: 'Patna_Hub', StatusDateTime: '2026-12-06T10:00:00' }, PickUpDate: '2026-12-05T18:00:00' };
+  trackFor[awbs[1]] = { Status: { Status: 'Delivered', StatusType: 'DL', StatusDateTime: '2026-12-06T14:00:00' } };
+  trackFor[awbs[2]] = { Status: { Status: 'In Transit', StatusType: 'RT', StatusDateTime: '2026-12-06T09:00:00' } };
+
+  const buyerSync = await app.api('POST', '/api/orders/delhivery/sync', {}, buyer.token);
+  assert.equal(buyerSync.status, 403);
+  const r = await app.api('POST', '/api/orders/delhivery/sync', {}, admin.token);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.ok(r.body.changed >= 3);
+
+  const [a, b, c] = await Promise.all(ids.map((id) => Order.findById(id)));
+  assert.equal(a.status, 'shipped'); assert.equal(a.delhivery.state, 'In transit'); assert.equal(a.delhivery.location, 'Patna_Hub');
+  assert.equal(b.status, 'delivered'); assert.equal(b.isDelivered, true); assert.equal(b.isPaid, true, 'COD cash collected');
+  assert.equal(c.status, 'returned'); assert.equal(c.delhivery.state, 'Returning to us (RTO)');
+
+  // Not picked up yet: a wrongly "shipped" order goes back to processing
+  trackFor[awbs[0]] = { Status: { Status: 'Manifested', StatusType: 'UD' } };
+  a.status = 'shipped'; await a.save();
+  const t = await app.api('POST', `/api/orders/${ids[0]}/delhivery/track`, {}, admin.token);
+  assert.equal(t.status, 200, JSON.stringify(t.body));
+  assert.equal(t.body.status, 'processing');
+  assert.equal(t.body.delhivery.state, 'Awaiting pickup');
+
+  // Final orders are left alone
+  b.status = 'cancelled'; await b.save();
+  trackFor[awbs[1]] = { Status: { Status: 'In Transit', StatusType: 'UD' } };
+  await app.api('POST', '/api/orders/delhivery/sync', {}, admin.token);
+  assert.equal((await Order.findById(ids[1])).status, 'cancelled');
+
+  // Public tick answers without detail
+  const tick = await app.api('POST', '/api/orders/delhivery/sync-tick', {});
+  assert.deepEqual(tick.body, { ok: true });
+});
+
+test('readStatus maps Delhivery statuses', () => {
+  assert.equal(dl.readStatus('Delivered', 'DL').status, 'delivered');
+  assert.equal(dl.readStatus('RTO', 'DL').status, 'returned');
+  assert.equal(dl.readStatus('Dispatched', 'UD').state, 'Out for delivery');
+  assert.equal(dl.readStatus('Not Picked', 'UD').status, 'processing');
+  assert.equal(dl.readStatus('Canceled', 'CN').state, 'Booking cancelled');
 });

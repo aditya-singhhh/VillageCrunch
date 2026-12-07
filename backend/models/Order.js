@@ -77,6 +77,7 @@ const orderSchema = new mongoose.Schema({
       'processing',
       'shipped',
       'delivered',
+      'returned', // came back to us (RTO): set by Delhivery tracking sync
       'cancelled',
     ],
     default: 'pending',
@@ -116,6 +117,14 @@ const orderSchema = new mongoose.Schema({
     pickupLocation: String,
     bookedAt: Date,
     attempts: Number, // cancelled bookings so far (a re-booking needs a new order id)
+    // Live tracking, filled by the automatic sync (services/delhivery.js syncTracking)
+    state: String, // e.g. Awaiting pickup, In transit, Out for delivery, Delivered, Returning (RTO), Returned
+    scan: String, // Delhivery's latest status text
+    scanAt: Date,
+    location: String,
+    pickedUpAt: Date,
+    rtoAt: Date,
+    syncedAt: Date,
   },
 }, { timestamps: true });
 

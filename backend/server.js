@@ -330,6 +330,13 @@ const PORT = process.env.PORT || 8080;
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
 });
+// Follow Delhivery shipments while this server is awake (the GitHub "Order sync" workflow wakes it hourly)
+if (process.env.NODE_ENV !== 'test') {
+  setInterval(() => {
+    require('./services/delhivery').syncTracking().catch((e) => console.warn('Tracking sync:', e.message));
+  }, 30 * 60 * 1000).unref();
+}
+
 server.on('error', (err) => {
   console.error('❌ Server failed to start:', err);
   process.exit(1);
