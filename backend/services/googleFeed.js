@@ -52,7 +52,7 @@ function buildGoogleFeed(products, baseUrl) {
 <channel>
 <title>VillageCrunch</title>
 <link>${esc(baseUrl)}</link>
-<description>Homemade Bihari thekua and snacks from Munger, Bihar</description>
+<description>Homemade Bihari thekua and snacks from Bihar</description>
 ${items.join('\n')}
 </channel>
 </rss>

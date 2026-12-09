@@ -140,7 +140,7 @@ const ContactUs = () => {
               <div className="space-y-3">
                 <details className="bg-white p-4 rounded-lg border">
                   <summary className="font-medium cursor-pointer">How long does shipping take?</summary>
-                  <p className="mt-2 text-ink-soft">Thekua is made fresh and dispatched in 1–3 working days from Munger by Delhivery. Delivery then takes about 2–10 days depending on your city; enter your PIN on a product page for exact dates.</p>
+                  <p className="mt-2 text-ink-soft">Thekua is made fresh and dispatched in 1–3 working days from Bihar by Delhivery. Delivery then takes about 2–10 days depending on your city; enter your PIN on a product page for exact dates.</p>
                 </details>
                 <details className="bg-white p-4 rounded-lg border">
                   <summary className="font-medium cursor-pointer">What's your return policy?</summary>

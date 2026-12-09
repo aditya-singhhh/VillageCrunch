@@ -6,14 +6,14 @@ const ShippingPolicy = () => (
     title="Shipping Policy"
     path="/shipping-policy"
     updated="13 November 2026"
-    intro={`${BUSINESS.name} makes thekua fresh in small batches in Munger, Bihar and ships across India through Delhivery. This page explains when your order leaves us, how long delivery takes and what it costs.`}
+    intro={`${BUSINESS.name} makes thekua fresh in small batches in Bihar and ships across India through Delhivery. This page explains when your order leaves us, how long delivery takes and what it costs.`}
     sections={[
       ['Made fresh, then shipped', <>
         <p>Thekua is made in small batches after you order, cooled fully and packed in sealed pouches. Most orders are dispatched within <b>1–3 working days</b> of being placed.</p>
         <p>We do not cook on major festival days (for example during Chhath Puja). Orders placed then are made in the first batch after the festival, and we will tell you the dispatch date on WhatsApp or phone.</p>
       </>],
       ['Courier and delivery time', <>
-        <p>All orders are shipped from Munger, Bihar by <b>Delhivery</b>. Delivery time depends on your PIN code. As a guide, after dispatch:</p>
+        <p>All orders are shipped from Bihar by <b>Delhivery</b>. Delivery time depends on your PIN code. As a guide, after dispatch:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>Bihar, Jharkhand: about 2–4 days</li>
           <li>Kolkata and eastern India: about 4–6 days</li>
