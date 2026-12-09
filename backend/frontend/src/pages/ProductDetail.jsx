@@ -485,7 +485,7 @@ const ProductDetail = () => {
     <div className="pb-6 md:pb-12">
       <SEOHead 
         title={`${product.category === 'thekua' ? product.name.replace(/^Thekua/, 'Bihari Thekua') : product.name} – Buy Online`}
-        description={`${String(product.description || `Buy ${product.name} online`).replace(/\s+/g, ' ').slice(0, 120).trim()}. ₹${product.price}. Made in Munger, Bihar and delivered across India.`}
+        description={`${String(product.description || `Buy ${product.name} online`).replace(/\s+/g, ' ').slice(0, 120).trim()}. ₹${product.price}. Made in Bihar and delivered across India.`}
         keywords={`${product.name}, buy ${product.name} online, ${product.category}, natural ${product.category}, no preservatives, Bihar`}
         url={`/product/${product._id}`}
         image={product.image}

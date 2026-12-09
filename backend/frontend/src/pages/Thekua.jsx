@@ -29,7 +29,7 @@ const FAQ = [
   },
   {
     q: 'Where is it made?',
-    a: 'In our kitchen in Munger, Bihar, in small batches, and packed in airtight pouches.',
+    a: 'In our kitchen in Bihar, in small batches, and packed in airtight pouches.',
   },
   {
     q: 'Do you deliver thekua across India?',
@@ -77,8 +77,8 @@ const Thekua = () => {
   return (
     <div className="bg-paper">
       <SEOHead
-        title="Buy Bihari Thekua Online – Desi Ghee & Gud Thekua from Munger"
-        description="Order authentic Bihari thekua online, made in Munger, Bihar with whole-wheat atta, gud and desi ghee. No maida, no preservatives. Shuddh desi ghee and regular versions, delivered across India."
+        title="Buy Bihari Thekua Online – Desi Ghee & Gud Thekua from Bihar"
+        description="Order authentic Bihari thekua online, made in Bihar with whole-wheat atta, gud and desi ghee. No maida, no preservatives. Shuddh desi ghee and regular versions, delivered across India."
         keywords="buy thekua online, thekua online, bihari thekua, desi ghee thekua, gud thekua, jaggery thekua, thekua price, chhath thekua online, thekua delivery"
         url="/thekua"
         canonical="https://villagecrunch.in/thekua"
@@ -91,7 +91,7 @@ const Thekua = () => {
       <section className="bg-brand text-white py-10 md:py-16">
         <div className="max-w-[1100px] mx-auto px-4 sm:px-6">
           <h1 className="text-[32px] leading-[38px] md:text-[46px] md:leading-[52px] font-display font-bold">
-            Bihari Thekua, made in Munger
+            Bihar ka Thekua
           </h1>
           <p className="mt-4 text-lg max-w-2xl opacity-90">
             Whole-wheat atta, gud and desi ghee, shaped in a sancha and fried slowly on a low flame in small batches,
@@ -136,13 +136,13 @@ const Thekua = () => {
               <li>Desi ghee is rubbed into the dough, which is kneaded by hand until firm.</li>
               <li>Each piece is pressed in a sancha (mould) to get the traditional pattern.</li>
               <li>The pieces are fried slowly on a low flame until crisp and golden: in desi ghee for Shuddh, in oil for Regular.</li>
-              <li>Once fully cool, they are packed in airtight pouches and shipped from Munger.</li>
+              <li>Once fully cool, they are packed in airtight pouches and shipped from Bihar.</li>
             </ol>
           </div>
           <div>
             <h2 className="text-2xl md:text-[30px] font-display font-semibold text-desi-brown">What you get</h2>
             <ul className="mt-4 space-y-2 text-ink-soft">
-              {['Whole-wheat atta, no maida', 'No preservatives, no artificial colours or flavours', 'Made in small batches in Munger, Bihar', 'Airtight packing for the journey', 'Delivered by Delhivery across India'].map((t) => (
+              {['Whole-wheat atta, no maida', 'No preservatives, no artificial colours or flavours', 'Made in small batches in Bihar', 'Airtight packing for the journey', 'Delivered by Delhivery across India'].map((t) => (
                 <li key={t} className="flex gap-2"><Check className="w-5 h-5 text-leaf flex-shrink-0 mt-0.5" aria-hidden="true" />{t}</li>
               ))}
             </ul>

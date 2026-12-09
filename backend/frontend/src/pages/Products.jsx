@@ -121,7 +121,7 @@ const Products = () => {
     } else {
       return {
         title: 'Shop Bihari Thekua, Sattu & Makhana Online',
-        description: 'Shop authentic Bihari thekua (desi ghee and regular, gud or cheeni), roasted chana sattu and makhana, made in Munger, Bihar and delivered across India.',
+        description: 'Shop authentic Bihari thekua (desi ghee and regular, gud or cheeni), roasted chana sattu and makhana, made in Bihar and delivered across India.',
         keywords: 'all products, dry fruits collection, makhana varieties, thekua types, premium snacks',
         url: '/products',
         canonical: '/products',
