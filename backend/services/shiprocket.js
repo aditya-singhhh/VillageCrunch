@@ -202,6 +202,39 @@ async function couriersFor(order, overrides = {}) {
 }
 
 /**
+ * Couriers and prices between any two pincodes (no order needed), e.g. to price sending
+ * labels or stock from Bangalore to the Bihar kitchen. Weight in kg; dims in cm (optional).
+ */
+async function ratesBetween({ from, to, weight = 1, cod = false, declaredValue = 0, length, breadth, height } = {}) {
+  if (!/^\d{6}$/.test(String(from || '')) || !/^\d{6}$/.test(String(to || ''))) {
+    throw new ShiprocketError('Enter 6-digit pickup and delivery pincodes', 400);
+  }
+  const w = Number(weight) > 0 ? Number(weight) : 1;
+  let q = `pickup_postcode=${from}&delivery_postcode=${to}&weight=${w}&cod=${cod ? 1 : 0}`;
+  if (cod) q += `&declared_value=${Math.round(Number(declaredValue) || 0)}`;
+  if (length && breadth && height) q += `&length=${Number(length)}&breadth=${Number(breadth)}&height=${Number(height)}`;
+  const [all, surface] = await Promise.all([
+    authed(`/courier/serviceability/?${q}`),
+    authed(`/courier/serviceability/?${q}&mode=Surface`).catch(() => null),
+  ]);
+  const seen = new Set();
+  const list = [...(all?.data?.available_courier_companies || []), ...(surface?.data?.available_courier_companies || [])]
+    .filter((c) => (seen.has(c.courier_company_id) ? false : seen.add(c.courier_company_id)));
+  return {
+    from: String(from), to: String(to), weight: w, cod: !!cod,
+    couriers: list.map((c) => ({
+      id: c.courier_company_id,
+      name: c.courier_name,
+      rate: Math.round(Number(c.rate ?? c.freight_charge) || 0),
+      days: c.estimated_delivery_days ? Number(c.estimated_delivery_days) : null,
+      etd: c.etd || '',
+      surface: !!c.is_surface,
+      chargeableWeight: c.charge_weight != null ? Number(c.charge_weight) : null,
+    })).sort((x, y) => (x.days ?? 99) - (y.days ?? 99) || x.rate - y.rate),
+  };
+}
+
+/**
  * Book a courier for the order. Safe to retry: an order already created in Shiprocket
  * is reused, and an order that already has an AWB is returned unchanged.
  */
@@ -280,4 +313,4 @@ async function cancel(order) {
 
 const trackingUrl = (awb) => (awb ? `https://shiprocket.co/tracking/${encodeURIComponent(awb)}` : '');
 
-module.exports = { amountsFor, cancel, getConfig, getToken, login, couriersFor, book, label, parcelFor, parseKg, orderPayload, trackingUrl, ShiprocketError, __setSender };
+module.exports = { ratesBetween, amountsFor, cancel, getConfig, getToken, login, couriersFor, book, label, parcelFor, parseKg, orderPayload, trackingUrl, ShiprocketError, __setSender };
