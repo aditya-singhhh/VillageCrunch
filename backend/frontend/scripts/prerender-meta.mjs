@@ -8,7 +8,23 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, '..', 'dist');
 const SITE = 'https://villagecrunch.in';
-const base = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+let base = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+
+// Public store settings (online price discount, delivery threshold) baked into every page, so
+// prices and delivery lines render right away instead of jumping in when the API answers.
+for (const origin of ['https://villagecrunch.web.app', 'https://villagecrunch.in']) {
+  try {
+    const res = await fetch(`${origin}/api/settings`, { signal: AbortSignal.timeout(10000), headers: { 'User-Agent': 'villagecrunch-build', Accept: 'application/json' } });
+    const s = res.ok ? await res.json() : null;
+    if (s && s.pricing) {
+      const tag = `<script type="application/json" id="vc-settings">${JSON.stringify(s).replace(/</g, '\\u003c')}</script>`;
+      base = base.replace('</head>', `    ${tag}\n  </head>`);
+      fs.writeFileSync(path.join(dist, 'index.html'), base);
+      console.log(`prerender-meta: settings from ${origin}`);
+      break;
+    }
+  } catch (e) { console.log(`prerender-meta: settings from ${origin} unavailable (${e.message})`); }
+}
 // The product list lives in backend/scripts. It isn't present in every build (e.g. the
 // server's Docker build only copies the frontend), so skip product pages when it's missing.
 const seedFile = [path.join(here, '..', '..', 'scripts', 'seedProducts.json')].find((f) => fs.existsSync(f));

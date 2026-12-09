@@ -72,6 +72,8 @@ const Checkout = () => {
     if (checkoutTracked.current || !cartItems?.length) return;
     checkoutTracked.current = true;
     ckTrack('view');
+    // Tell the ads only once per visit: reopening or coming back to checkout isn't a new checkout
+    try { if (sessionStorage.getItem('vc_ic_sent') === '1') return; sessionStorage.setItem('vc_ic_sent', '1'); } catch { /* ignore */ }
     try {
       trackBeginCheckout({
         value: getCartTotal(),
@@ -426,10 +428,10 @@ const Checkout = () => {
         } catch (_) { /* tracking must never block an order */ }
 
         // Clear cart and redirect
-        ckTrack('order_done', 'cod');
+        ckTrack('order_done', 'cod'); try { sessionStorage.removeItem('vc_ic_sent'); } catch { /* ignore */ }
         clearCart();
         toast.success('Order placed successfully! You can pay at delivery. 🎉');
-        navigate(`/order/${order._id}`);
+        navigate(`/order/${order._id}`, { replace: true }); // Back must not reopen checkout
       } catch (error) {
         ckTrack('cod_error', error.response?.data?.message || error.message);
         toast.error(error.response?.data?.message || 'Order creation failed. Please try again.');
@@ -677,10 +679,10 @@ const Checkout = () => {
             } catch (_) { /* tracking must never block an order */ }
 
             // Clear cart and redirect
-            ckTrack('order_done', 'online');
+            ckTrack('order_done', 'online'); try { sessionStorage.removeItem('vc_ic_sent'); } catch { /* ignore */ }
             clearCart();
             toast.success('Order placed successfully! 🎉');
-            navigate(`/order/${order._id}`);
+            navigate(`/order/${order._id}`, { replace: true }); // Back must not reopen checkout
           } catch (error) {
             const errorMessage = error.response?.data?.message || 'Order creation failed';
             toast.error(`Payment successful but order creation failed: ${errorMessage}. Please contact support with payment ID: ${response.razorpay_payment_id}`);
