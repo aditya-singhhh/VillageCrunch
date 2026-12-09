@@ -3,7 +3,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { createOrder, createPaymentOrder, verifyPayment, calculateOrderTotal, getSettings, saveAddressFromCheckout, getUserProfile, getUserAddresses, getRazorpayKey, lookupPincode, saveCheckoutLead, syncCart } from '../utils/api';
-import { MapPin, Plus, CheckCircle, Lock, ChevronDown, Phone } from 'lucide-react';
+import { MapPin, Plus, CheckCircle, Lock, ChevronDown, Phone, Truck, Banknote, UserCheck } from 'lucide-react';
 import { formatINR } from '../utils/format';
 import toast from 'react-hot-toast';
 import { imgSrc, imgProps } from '../utils/img';
@@ -847,7 +847,13 @@ const Checkout = () => {
   return (
     <div className="pb-6 lg:pb-12">
       <div className="container-page pt-6 md:pt-10">
-        <h1 className="page-title mb-5 md:mb-8">Checkout</h1>
+        <h1 className="page-title mb-3 md:mb-4">Checkout</h1>
+        {/* Reassurance first: most first-time buyers come from an ad and decide in seconds */}
+        <ul className="mb-5 md:mb-8 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-soft" aria-label="Good to know">
+          <li className="inline-flex items-center gap-1.5"><Banknote className="w-4 h-4 text-leaf" aria-hidden="true" /> Cash on delivery available</li>
+          <li className="inline-flex items-center gap-1.5"><Truck className="w-4 h-4 text-leaf" aria-hidden="true" /> {shipping === 0 ? 'Free delivery on this order' : 'Free delivery on ₹299+'}</li>
+          {!user && <li className="inline-flex items-center gap-1.5"><UserCheck className="w-4 h-4 text-leaf" aria-hidden="true" /> No account needed</li>}
+        </ul>
 
         {/* Mobile collapsible summary */}
         <details className="lg:hidden mb-5 bg-white border border-line rounded-lg shadow-card group">
