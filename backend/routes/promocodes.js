@@ -180,7 +180,7 @@ router.post('/validate', async (req, res) => {
       return res.status(400).json({
         valid: false,
         message: userId
-          ? `${promocode.code} is for customers who have ordered from us before.`
+          ? `${promocode.code} is for customers whose earlier order has been delivered.`
           : `Log in with the number you ordered with to use ${promocode.code}.`,
       });
     }

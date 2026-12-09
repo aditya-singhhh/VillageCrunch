@@ -2,10 +2,12 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10);
-const COUNTS = new Set(['confirmed', 'processing', 'shipped', 'delivered']);
+// Only a delivered order counts: a placed, booked or in-transit order (often cash on delivery)
+// may still be refused or returned, so it must not unlock the repeat-customer discount.
+const COUNTS = new Set(['delivered']);
 
 /**
- * True when this shopper has ordered before (an order that was not cancelled or left unpaid).
+ * True when this shopper has had an earlier order delivered.
  * Matches the account, and also the phone number, so a customer who ordered from another
  * account (guest checkout, WhatsApp order) still counts.
  */
