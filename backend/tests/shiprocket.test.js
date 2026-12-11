@@ -151,3 +151,18 @@ test('parcel weight comes from pack sizes plus packing', () => {
   const small = sr.parcelFor({ items: [{ weight: '400g', quantity: 1 }] });
   assert.ok((small.length * small.breadth * small.height) / 5000 <= 0.5, 'small box stays in the 0.5 kg slab');
 });
+
+test('rates between any two pincodes: admin only, fastest first, pincodes checked', async () => {
+  const admin = await h.makeAdmin();
+  const buyer = await h.makeUser();
+  const url = '/api/orders/shiprocket/rates?from=560078&to=811212&weight=1&cod=0';
+  assert.equal((await app.api('GET', url, undefined, buyer.token)).status, 403);
+  const r = await app.api('GET', url, undefined, admin.token);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.from, '560078');
+  assert.equal(r.body.to, '811212');
+  assert.deepEqual(r.body.couriers.map((c) => c.name), ['Fast Air', 'Extra Surface', 'Slow Surface']);
+  const last = calls.filter((c) => c.url.includes('/courier/serviceability/')).pop();
+  assert.match(last.url, /pickup_postcode=560078&delivery_postcode=811212&weight=1&cod=0/);
+  assert.equal((await app.api('GET', '/api/orders/shiprocket/rates?from=56&to=811212', undefined, admin.token)).status, 400);
+});

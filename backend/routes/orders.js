@@ -454,6 +454,15 @@ const parcelFrom = (b = {}) => Object.fromEntries(
   ['weight', 'length', 'breadth', 'height'].map((k) => [k, numOr(b[k])]).filter(([, v]) => v !== undefined),
 );
 
+// @route GET /api/orders/shiprocket/rates?from=560078&to=811212&weight=1&cod=0  (admin)
+// Couriers and prices between any two pincodes, no order needed.
+router.get('/shiprocket/rates', protect, admin, async (req, res) => {
+  try {
+    const { from, to, weight, cod, value, length, breadth, height } = req.query;
+    res.json(await shiprocket.ratesBetween({ from, to, weight, cod: cod === '1' || cod === 'true', declaredValue: value, length, breadth, height }));
+  } catch (e) { srFail(res, e); }
+});
+
 // @route GET /api/orders/:id/shiprocket/couriers  (admin) - couriers and prices for this order
 router.get('/:id/shiprocket/couriers', protect, admin, async (req, res) => {
   try {
