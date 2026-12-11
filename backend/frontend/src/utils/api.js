@@ -121,6 +121,12 @@ export const getOrder = async (id) => {
 };
 
 
+// Public order tracking: delivery mobile + order number (or last 5+ digits) or PIN code
+export const trackOrder = async (phone, ref) => {
+  const { data } = await axios.post(`${API_URL}/orders/track`, { phone, ref });
+  return data;
+};
+
 export const updateOrderToPaid = async (orderId, paymentDetails) => {
   const { data } = await axios.put(`${API_URL}/orders/${orderId}/pay`, paymentDetails, {
     withCredentials: true,

@@ -296,6 +296,67 @@ router.post('/', protect, orderRateLimit, securityMonitor, async (req, res) => {
   }
 });
 
+// @route   POST /api/orders/track  { phone, ref }
+// @desc    Public order tracking. Needs the delivery mobile number AND either the order
+//          number (or its last 5+ digits) or the delivery PIN code, so a phone number
+//          alone never reveals anyone's orders. Returns no name, address or phone.
+// @access  Public (rate limited)
+const trackLimit = require('express-rate-limit')({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+  message: { message: 'Too many tries. Please wait a few minutes and try again.' } });
+router.post('/track', trackLimit, async (req, res) => {
+  try {
+    const phone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
+    const ref = String(req.body?.ref || '').trim().toUpperCase().replace(/^#/, '');
+    if (phone.length !== 10) return res.status(400).json({ message: 'Enter the 10-digit mobile number used for the order.' });
+    const refDigits = ref.replace(/\D/g, '');
+    const isPin = /^\d{6}$/.test(ref);
+    if (!isPin && refDigits.length < 5) return res.status(400).json({ message: 'Enter your order number (at least the last 5 digits) or the delivery PIN code.' });
+
+    const all = await Order.find({ 'shippingAddress.phone': phone });
+    const withPlus = phone.length === 10 ? await Order.find({ 'shippingAddress.phone': `+91${phone}` }) : [];
+    const mine = [...all, ...withPlus].filter((o) => !o.isTest).filter((o) => {
+      const num = String(o.orderNumber || '').toUpperCase();
+      if (isPin && String(o.shippingAddress?.pincode || '') === ref) return true;
+      return refDigits.length >= 5 && num.replace(/\D/g, '').endsWith(refDigits);
+    }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+    if (!mine.length) return res.status(404).json({ message: 'We could not find an order with these details. Check the number, or message us and we will help.' });
+
+    const svc = require('../services/delhivery');
+    await Promise.race([
+      Promise.all(mine.map((o) => {
+        const d = o.delhivery;
+        if (!d?.awb || ['delivered', 'returned', 'cancelled'].includes(o.status)) return null;
+        if (d.syncedAt && Date.now() - new Date(d.syncedAt).getTime() < 30 * 60 * 1000) return null;
+        return svc.syncOrder(o).catch(() => null);
+      })),
+      new Promise((r) => setTimeout(r, 3000)),
+    ]);
+
+    res.json({
+      orders: mine.map((o) => ({
+        orderNumber: o.orderNumber,
+        placedAt: o.createdAt,
+        status: o.status,
+        total: o.totalPrice,
+        payment: o.paymentInfo?.method === 'cod' ? 'cod' : 'online',
+        isPaid: !!o.isPaid,
+        items: (o.items || []).map((i) => ({ name: i.name, quantity: i.quantity })),
+        courier: o.delhivery?.awb ? {
+          name: 'Delhivery',
+          state: o.delhivery.state || null,
+          location: o.delhivery.location ? String(o.delhivery.location).replace(/_/g, ' ') : null,
+          updatedAt: o.delhivery.scanAt || o.delhivery.syncedAt || null,
+          trackingUrl: `https://www.delhivery.com/track/package/${encodeURIComponent(o.delhivery.awb)}`,
+        } : null,
+        deliveredAt: o.deliveredAt || null,
+      })),
+    });
+  } catch (error) {
+    console.error('Track order error:', error.message);
+    res.status(500).json({ message: 'Could not look up the order right now. Please try again.' });
+  }
+});
+
 // @route   GET /api/orders/myorders
 // @desc    Get logged in user's orders
 // @access  Private

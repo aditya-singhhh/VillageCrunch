@@ -116,6 +116,7 @@ const pages = [
   ['/products', 'Shop thekua, makhana & sattu from Bihar | VillageCrunch', 'Thekua made with jaggery and desi ghee, phool makhana and sattu. Fresh from Bihar, delivered across India. Free delivery above ₹500.', '/packaging/thekua-sizes.jpg'],
   ['/diwali', 'Diwali gift boxes from Bihar | VillageCrunch', 'Is baar kaju katli nahi. Madhubani-style gift boxes with thekua and makhana, for family and corporate gifting. Order by 3 November.', '/packaging/gift-heritage-box.jpg'],
   ['/about', 'About VillageCrunch | Thekua and makhana from Bihar', 'VillageCrunch brings Bihar ka swad to your home: thekua, makhana and sattu, natural and made fresh.', '/packaging/real-thekua-basket.jpg'],
+  ['/track', 'Track your order | VillageCrunch', 'Track your VillageCrunch order with your mobile number and order number or PIN code.', null],
   ['/contact', 'Contact VillageCrunch', 'Questions about your order, bulk or corporate gifting? Call or write to VillageCrunch.', null],
 ];
 for (const [urlPath, title, description, img] of pages) {
