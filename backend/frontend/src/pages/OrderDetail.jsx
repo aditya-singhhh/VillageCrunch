@@ -57,6 +57,7 @@ const OrdersDetail = () => {
         <Link to="/orders" className="btn-ghost -ml-3 mb-2 h-11"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> My orders</Link>
         <h1 className="page-title">Order details</h1>
         <p className="mt-1 text-ink-soft break-all">Order {order.orderNumber}</p>
+        <p className="mt-1 text-sm text-ink-mute">Track it anytime at <Link to="/track" className="text-action underline underline-offset-4">villagecrunch.in/track</Link> with your mobile number and this order number.</p>
 
         {/* Status timeline */}
         <section className="panel mt-6" aria-label="Order status">

@@ -13,6 +13,7 @@ const SHOP = [
   { to: '/products?category=sattu', label: 'Sattu' },
 ];
 const HELP = [
+  { to: '/track', label: 'Track your order' },
   { to: '/shipping-policy', label: 'Shipping policy' },
   { to: '/returns-policy', label: 'Cancellation & refunds' },
   { to: '/terms', label: 'Terms & conditions' },
