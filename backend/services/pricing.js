@@ -126,7 +126,7 @@ async function priceCart({
       throw new PricingError('You have already used this promocode', 'PROMO_USED');
     }
     if (promo.returningCustomersOnly && !(await isReturningCustomer(userId))) {
-      throw new PricingError(`${promo.code} is for customers who have ordered from us before`, 'PROMO_RETURNING_ONLY');
+      throw new PricingError(`${promo.code} is for customers whose earlier order has been delivered`, 'PROMO_RETURNING_ONLY');
     }
     const categories = [...new Set(pricedLines.map((l) => l.category).filter(Boolean))];
     const result = promo.calculateDiscount(

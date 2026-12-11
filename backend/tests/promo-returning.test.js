@@ -7,10 +7,11 @@ let app;
 test.before(async () => { app = await h.start(); });
 test.after(() => { app.close(); setTimeout(() => process.exit(0), 50); });
 
-test('WAPAS50 works only for customers who ordered before', async () => {
+test('WAPAS50 works only for customers with a delivered order', async () => {
   const admin = await h.makeAdmin();
   const newbie = await h.makeUser();
   const regular = await h.makeUser();
+  const pending = await h.makeUser();
   await h.models.Promocode.create({
     code: 'WAPAS50', name: 'Wapas', type: 'fixed', value: 50, applicableOn: 'all', minOrderValue: 449,
     userUsageLimit: 1, returningCustomersOnly: true, isActive: true, createdBy: admin.user._id,
@@ -24,6 +25,20 @@ test('WAPAS50 works only for customers who ordered before', async () => {
     shippingAddress: { name: 'R', phone: '9000000001', street: 'x', city: 'y', state: 'z', pincode: '800001' },
     paymentInfo: { method: 'cod' },
   });
+  // Orders that are placed, booked or on the way do not count yet (COD may be refused).
+  let n = 2;
+  for (const status of ['confirmed', 'processing', 'shipped', 'returned', 'cancelled']) {
+    await h.models.Order.create({
+      user: pending.user._id, orderNumber: 'ORDTEST' + n++, status, totalPrice: 449, itemsPrice: 449, shippingPrice: 0, taxPrice: 0,
+      items: [{ product: thekua._id, name: 'T', quantity: 1, price: 449 }],
+      shippingAddress: { name: 'P', phone: '9000000002', street: 'x', city: 'y', state: 'z', pincode: '800001' },
+      paymentInfo: { method: 'cod' },
+    });
+  }
+  await assert.rejects(
+    priceCart({ items, promocodeCode: 'WAPAS50', userId: pending.user._id }),
+    (e) => e.code === 'PROMO_RETURNING_ONLY'
+  );
   await assert.rejects(
     priceCart({ items, promocodeCode: 'WAPAS50', userId: newbie.user._id }),
     (e) => e.code === 'PROMO_RETURNING_ONLY'
