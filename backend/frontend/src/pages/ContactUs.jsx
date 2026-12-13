@@ -68,7 +68,7 @@ const ContactUs = () => {
     <div className="bg-paper py-12">
       <SEOHead 
         title="Contact VillageCrunch - Get in Touch for Orders & Support"
-        description="Contact VillageCrunch about your thekua, sattu or makhana order: delivery, damage, bulk or gifting. WhatsApp or call +91 62030 09518."
+        description="Contact VillageCrunch about your thekua, sattu or makhana order: delivery, damage, bulk or gifting. WhatsApp or call +91 72049 99517."
         keywords="contact VillageCrunch, customer support, dry fruits help, makhana queries, product questions, customer service"
         url="/contact"
         breadcrumbs={[
@@ -97,7 +97,7 @@ const ContactUs = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-ink mb-1">Call Us</h3>
-                    <a href="tel:+916203009518" className="text-ink-soft hover:text-action">+91 62030 09518</a>
+                    <a href="tel:+917204999517" className="text-ink-soft hover:text-action">+91 72049 99517</a>
                     <p className="text-sm text-ink-mute">Mon-Sat, 9 AM - 8 PM</p>
                   </div>
                 </div>
@@ -148,7 +148,7 @@ const ContactUs = () => {
                 </details>
                 <details className="bg-white p-4 rounded-lg border">
                   <summary className="font-medium cursor-pointer">Do you offer bulk discounts?</summary>
-                  <p className="mt-2 text-ink-soft">Yes. For weddings, festivals or office gifting, WhatsApp us at +91 62030 09518 with the quantity and date, and we'll share a price.</p>
+                  <p className="mt-2 text-ink-soft">Yes. For weddings, festivals or office gifting, WhatsApp us at +91 72049 99517 with the quantity and date, and we'll share a price.</p>
                 </details>
               </div>
             </div>

@@ -46,7 +46,7 @@ const SEOHead = ({
       },
       "contactPoint": {
         "@type": "ContactPoint",
-        "telephone": "+91-6203009518",
+        "telephone": "+91-7204999517",
         "contactType": "customer service",
         "availableLanguage": ["English", "Hindi"]
       },
