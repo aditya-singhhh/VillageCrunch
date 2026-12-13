@@ -39,17 +39,28 @@ async function customerEmail(order) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 
+/* Email-safe layout (tables + inline styles). Art lives at villagecrunch.in/email/*.png:
+   the logo header with a thin Mithila-style border, a small lotus divider and a closing strip. */
+const ART = `${SITE}/email`;
+const LINK = 'color:#B4441C;text-decoration:none';
 function layout(title, bodyHtml) {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;padding:24px 12px;background:#F6ECDA;font-family:Arial,sans-serif;color:#2B1A10">
-<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden">
-<div style="background:#3A2214;padding:18px 24px"><img src="${SITE}/images/villagecrunch-logo.png" alt="VillageCrunch" width="110" style="display:block"></div>
-<div style="padding:24px;font-size:15px;line-height:1.6">${bodyHtml}</div>
-<div style="padding:16px 24px;border-top:1px solid #eadfcf;font-size:13px;color:#6b5646">
-<b>Team VillageCrunch</b><br><i style="color:#C2410C">Bihar ka thekua · Ghar jaisa, label jaisa.</i><br>
-<a href="${SITE}" style="color:#3A2214">villagecrunch.in</a> · WhatsApp <a href="https://wa.me/916203009518" style="color:#3A2214">${WHATSAPP}</a></div>
-</div></body></html>`;
+<body style="margin:0;padding:0;background:#EFE3CC">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EFE3CC"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;overflow:hidden;color:#2B1A10">
+<tr><td><img src="${ART}/email-header.png" width="600" alt="VillageCrunch" style="display:block;width:100%;height:auto;border:0"></td></tr>
+<tr><td style="padding:28px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.65;color:#3A2A1E">${bodyHtml}</td></tr>
+<tr><td align="center" style="padding:8px 32px 0"><img src="${ART}/email-divider.png" width="520" alt="" style="display:block;width:100%;max-width:520px;height:auto;border:0"></td></tr>
+<tr><td style="padding:14px 32px 22px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#6b5646;text-align:center">
+<b style="color:#2B1A10;font-family:Georgia,serif;font-size:15px">Team VillageCrunch</b><br>
+<a href="${SITE}" style="${LINK}">villagecrunch.in</a> &nbsp;·&nbsp; WhatsApp <a href="https://wa.me/916203009518" style="${LINK}">${WHATSAPP}</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/village.crunch" style="${LINK}">@village.crunch</a></td></tr>
+<tr><td><img src="${ART}/email-footer.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
+</table></td></tr></table></body></html>`;
 }
+const H1 = (t) => `<h1 style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.25;color:#2B1A10;font-weight:normal">${t}</h1>`;
+const P = (t, small) => `<p style="margin:0 0 12px${small ? ';font-size:14px;color:#6b5646' : ''}">${t}</p>`;
+const BOX = (inner) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0"><tr><td style="background:#FBF5EA;border-left:3px solid #C9962E;padding:12px 16px;font-size:14px;color:#2B1A10">${inner}</td></tr></table>`;
+const BTN = (href, label) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0"><tr><td style="background:#B4441C;border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:13px 26px;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none">${label}</a></td></tr></table>`;
 
 function itemsList(order) {
   return (order.items || []).map((i) => `${esc(i.name)} × ${Number(i.quantity) || 1}`).join('<br>');
@@ -63,21 +74,21 @@ function build(event, order) {
     const t = require('./whatsapp').trackingFor(order);
     if (!t) return null;
     const isLink = /^https?:\/\//.test(t.link);
-    const track = isLink ? `<p style="margin:20px 0"><a href="${esc(t.link)}" style="background:#C2410C;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Track your parcel</a></p>` : `<p>Tracking: <b>${esc(t.link)}</b></p>`;
-    const html = layout('Your order is on the way', `<p>${hi}</p>
-<p>Good news! Your VillageCrunch order <b>#${num}</b> has been dispatched 📦</p>
-<p style="background:#FFF8EE;border:1px solid #eadfcf;border-radius:10px;padding:12px 14px">${itemsList(order)}</p>
-<p>Courier: <b>${esc(t.courier)}</b><br>It usually reaches you in 3–7 days.</p>${track}
-<p>You can also check it anytime at <a href="${SITE}/track" style="color:#3A2214">villagecrunch.in/track</a>. Any question, just reply to this email or WhatsApp us.</p>`);
+    const track = isLink ? BTN(t.link, 'Track your parcel') : P(`Tracking: <b>${esc(t.link)}</b>`);
+    const html = layout('Your order is on the way', H1('Your thekua is on the way 📦') + P(hi)
+      + P(`Your order <b>#${num}</b> has left our kitchen in Bihar and is with the courier.`)
+      + BOX(`${itemsList(order)}<br><span style="color:#6b5646">Courier: ${esc(t.courier)} · usually 3–7 days</span>`)
+      + track
+      + P(`You can also check it anytime at <a href="${SITE}/track" style="${LINK}">villagecrunch.in/track</a>. Any question, just reply to this email.`, true));
     const text = `${hi.replace(' 🙏', '')}\n\nYour VillageCrunch order #${order.orderNumber} has been dispatched.\nCourier: ${t.courier}\nTrack: ${t.link}\n\nAny question, reply to this email or WhatsApp ${WHATSAPP}.\n\n- Team VillageCrunch`;
     return { subject: `Your order #${order.orderNumber} is on the way 📦`, html, text };
   }
   if (event === 'delivered') {
-    const html = layout('Your order was delivered', `<p>${hi}</p>
-<p>Your VillageCrunch order <b>#${num}</b> has been delivered. We hope you enjoy every bite 🧡</p>
-<p>How was it? A quick rating helps a small kitchen like ours a lot, and tells us what to make better.</p>
-<p style="margin:20px 0"><a href="${SITE}/feedback" style="background:#C2410C;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold">Rate your order</a></p>
-<p>Anything not right with the parcel? Reply to this email or WhatsApp us a photo within 7 days and we'll sort it out.</p>`);
+    const html = layout('Your order was delivered', H1('Delivered. Enjoy every bite 🧡') + P(hi)
+      + P(`Your order <b>#${num}</b> has been delivered. We hope it tastes just like home.`)
+      + P('How was it? A quick rating helps a small kitchen like ours, and tells us what to make better.')
+      + BTN(`${SITE}/feedback`, 'Rate your order')
+      + P("Anything not right with the parcel? Reply to this email or WhatsApp us a photo within 7 days and we'll sort it out.", true));
     const text = `Your VillageCrunch order #${order.orderNumber} has been delivered. We hope you enjoy it!\n\nRate your order: ${SITE}/feedback\nAnything not right? Reply to this email or WhatsApp ${WHATSAPP} within 7 days.\n\n- Team VillageCrunch`;
     return { subject: `Delivered: your VillageCrunch order #${order.orderNumber}`, html, text };
   }
@@ -154,9 +165,9 @@ async function contactReceived(contact) {
           replyTo: from.address,
           to,
           subject: 'We got your message · VillageCrunch',
-          html: layout('We got your message', `<p>${hi} 🙏</p>
-<p>Thank you for writing to VillageCrunch. We've received your message${subject ? ` about <b>${esc(subject)}</b>` : ''} and will reply to this email within 24 hours, usually much sooner.</p>
-<p>If it's about an order that's urgent, you can also WhatsApp us at <a href="https://wa.me/916203009518" style="color:#3A2214">${WHATSAPP}</a>.</p>`),
+          html: layout('We got your message', H1('We got your message') + P(`${hi} 🙏`)
+            + P(`Thank you for writing to VillageCrunch. We've received your message${subject ? ` about <b>${esc(subject)}</b>` : ''} and will reply to this email within 24 hours, usually much sooner.`)
+            + P(`If it's about an order and urgent, you can also WhatsApp us at <a href="https://wa.me/916203009518" style="${LINK}">${WHATSAPP}</a>.`, true)),
           text: `${hi.replace(/&[^;]+;/g, '')},\n\nThank you for writing to VillageCrunch. We've received your message and will reply to this email within 24 hours, usually much sooner.\n\nUrgent order question? WhatsApp ${WHATSAPP}.\n\n- Team VillageCrunch`,
         });
         out.ack = 'sent';
@@ -225,6 +236,9 @@ async function teamUpdate(order, status, { note } = {}) {
       to,
       subject: `${t[0]} ${t[1]}: #${order.orderNumber} · ${amount}${where ? ` · ${where}` : ''}`,
       text: lines.join('\n'),
+      html: layout(t[1], H1(`${t[0]} ${esc(t[1])}`) + P(`Hi team, an update on order <b>#${esc(order.orderNumber)}</b>.`)
+        + BOX([`<b>${esc(amount)}</b> · ${esc(pay)}${where ? ` · ${esc(where)}` : ''}`, esc(items), scan && `<span style="color:#6b5646">Courier: ${esc(scan)}</span>`, d.awb && `<span style="color:#6b5646">AWB ${esc(d.awb)}</span>`, note && esc(note)].filter(Boolean).join('<br>'))
+        + BTN(`${SITE}/admin`, 'Open admin')),
     });
     return 'sent';
   } catch (e) {
@@ -233,4 +247,36 @@ async function teamUpdate(order, status, { note } = {}) {
   }
 }
 
-module.exports = { notify, build, customerEmail, contactReceived, teamRecipients, teamUpdate, __setTransport };
+/** Order confirmation email body (used by config/email.sendOrderConfirmationEmail). */
+function confirmationEmail(order) {
+  const name = firstName(order.shippingAddress?.name);
+  const hi = name ? `Namaste ${esc(name)} ji 🙏` : 'Namaste 🙏';
+  const cod = order.paymentInfo?.method === 'cod';
+  const total = `₹${Math.round(Number(order.totalPrice) || 0).toLocaleString('en-IN')}`;
+  const html = layout('Order received', H1('Thank you, your order is in 🧡') + P(hi)
+    + P(`We've received your order <b>#${esc(order.orderNumber)}</b>. It will be made fresh in our kitchen in Bihar and dispatched in 1–2 days.`)
+    + BOX(`${itemsList(order)}<br><b>Total: ${total}</b> <span style="color:#6b5646">· ${cod ? 'Cash on Delivery' : 'Paid online'}</span>`)
+    + P("We'll email you the tracking link as soon as it ships.")
+    + P(`Check your order anytime at <a href="${SITE}/track" style="${LINK}">villagecrunch.in/track</a>. Any question, just reply to this email.`, true));
+  const text = `Thank you for your order #${order.orderNumber} (${total}, ${cod ? 'Cash on Delivery' : 'paid online'}). It will be made fresh and dispatched in 1-2 days. We'll email the tracking link when it ships.\n\nTrack: ${SITE}/track\n\n- Team VillageCrunch`;
+  return { subject: `Order received: #${order.orderNumber} · VillageCrunch`, html, text };
+}
+
+/** New-order email for the team (used by config/email.sendAdminOrderNotification). */
+function teamNewOrder(order, user = {}) {
+  const a = order.shippingAddress || {};
+  const cod = order.paymentInfo?.method === 'cod';
+  const total = `₹${Math.round(Number(order.totalPrice) || 0).toLocaleString('en-IN')}`;
+  const rows = (order.items || []).map((i) => `${esc(i.name)} × ${Number(i.quantity) || 1} <span style="color:#6b5646">· ₹${Math.round((Number(i.price) || 0) * (Number(i.quantity) || 1))}</span>`).join('<br>');
+  const promo = order.promocodeDiscount > 0 ? `<br><span style="color:#6b5646">Promo ${esc(order.promocode?.code || '')}: −₹${Math.round(order.promocodeDiscount)}</span>` : '';
+  const addr = [a.street, a.city, a.state, a.pincode].filter(Boolean).map(esc).join(', ');
+  const html = layout('New order', H1('🛒 We got a new order!') + P(`Hi team, order <b>#${esc(order.orderNumber)}</b> just came in.`)
+    + BOX(`<b>${total}</b> · ${cod ? 'Cash on Delivery' : 'Paid online'}${promo}`)
+    + BOX(rows || '-')
+    + BOX(`<b>${esc(a.name || user.name || '')}</b><br>📞 ${esc(a.phone || user.phone || '')}<br>📍 ${addr}`)
+    + BTN(`${SITE}/admin`, 'Open admin'));
+  const text = `We got a new order! #${order.orderNumber}\n${total} · ${cod ? 'COD' : 'Paid online'}\n${(order.items || []).map((i) => `${i.name} x${i.quantity}`).join(', ')}\n${a.name || ''} · ${a.phone || ''}\n${[a.street, a.city, a.state, a.pincode].filter(Boolean).join(', ')}\n\n${SITE}/admin`;
+  return { subject: `🛒 New order ${total} · ${cod ? 'COD' : 'Paid'} · ${a.city || ''} · #${order.orderNumber}`, html, text };
+}
+
+module.exports = { notify, build, customerEmail, contactReceived, teamRecipients, teamUpdate, confirmationEmail, teamNewOrder, layout, __setTransport };
