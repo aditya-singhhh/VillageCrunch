@@ -172,37 +172,80 @@ const PersonRow = ({ title, sub, meta, phone, compose, onSent, children }) => {
   );
 };
 
+const FOR_LABEL = { order: 'Customers (orders)', lead: 'Abandoned checkouts', any: 'Everyone' };
+const newTemplate = () => ({ id: `t${Date.now().toString(36)}`, name: '', for: 'any', text: 'Namaste {name} 🙏\n\n\n– Team VillageCrunch' });
+
 const TemplatesTab = ({ data, reload }) => {
   const [texts, setTexts] = useState(() => Object.fromEntries(data.templates.map((t) => [t.key, t.text])));
+  const [custom, setCustom] = useState(() => data.custom || []);
   const [code, setCode] = useState(data.leadCode || '');
   const [shipBy, setShipBy] = useState(data.shipBy || '');
   const [saving, setSaving] = useState(false);
+  const [showBuiltIn, setShowBuiltIn] = useState(false);
   const save = async () => {
+    if (custom.some((c) => !c.text.trim())) { toast.error('A template is empty: add text or delete it'); return; }
     setSaving(true);
-    try { await saveDeskTemplates({ templates: texts, leadCode: code, shipBy }); toast.success('Templates saved'); reload(); } catch (e) { toast.error(e.response?.data?.message || 'Could not save'); }
+    try { await saveDeskTemplates({ templates: texts, leadCode: code, shipBy, custom }); toast.success('Templates saved'); reload(); } catch (e) { toast.error(e.response?.data?.message || 'Could not save'); }
     setSaving(false);
   };
+  const edit = (i, patch) => setCustom(custom.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <p className="text-sm text-ink-soft">
-        These fill in automatically: <code>{'{name}'}</code> first name, <code>{'{item}'}</code> first product, <code>{'{order}'}</code> order number,
-        <code>{' {total}'}</code>, <code>{'{tracking}'}</code> tracking link, <code>{'{review}'}</code> review page, <code>{'{link}'}</code>/<code>{'{shop}'}</code> product page,
-        <code>{' {code}'}</code> the code below, <code>{'{shipBy}'}</code> the ship date below. Clear a box to go back to the default.
+        Fill-ins: <code>{'{name}'}</code> first name, <code>{'{item}'}</code> product, <code>{'{order}'}</code> order number, <code>{'{total}'}</code>,
+        <code>{' {tracking}'}</code> tracking link, <code>{'{review}'}</code> review page, <code>{'{link}'}</code> product page, <code>{'{code}'}</code> discount code, <code>{'{shipBy}'}</code> ship date.
       </p>
-      <label className="block max-w-xs">
-        <span className="text-sm font-medium text-ink">Code for abandoned checkouts (touch 3)</span>
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="mt-1 w-full h-10 rounded-lg border border-line px-3 text-sm" placeholder="CART100" />
-      </label>
-      <label className="block max-w-sm">
-        <span className="text-sm font-medium text-ink">Ship date for the delay message (<code>{'{shipBy}'}</code>)</span>
-        <input value={shipBy} onChange={(e) => setShipBy(e.target.value)} className="mt-1 w-full h-10 rounded-lg border border-line px-3 text-sm" placeholder="by Wednesday, 16 Dec" />
-      </label>
-      {data.templates.map((t) => (
-        <label key={t.key} className="block">
-          <span className="text-sm font-medium text-ink">{t.label}{t.edited && <span className="ml-2 text-xs text-ink-mute">(edited)</span>}</span>
-          <textarea value={texts[t.key]} onChange={(e) => setTexts({ ...texts, [t.key]: e.target.value })} rows={6} className="mt-1 w-full rounded-lg border border-line p-3 text-sm" />
+
+      <section>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold text-ink">Your templates</h3>
+          <button onClick={() => setCustom([newTemplate(), ...custom])} className="btn-secondary h-10 px-3 text-sm">+ Add template</button>
+        </div>
+        {custom.length === 0 && <p className="text-sm text-ink-mute mt-2">None yet. Add one for anything you send often: festival wishes, an offer, a restock note…</p>}
+        <ul className="mt-3 space-y-3">
+          {custom.map((c, i) => (
+            <li key={c.id} className="bg-white border border-line rounded-lg p-3">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input value={c.name} onChange={(e) => edit(i, { name: e.target.value })} placeholder="Template name, e.g. Holi offer" className="flex-1 h-10 rounded-lg border border-line px-3 text-sm" />
+                <select value={c.for} onChange={(e) => edit(i, { for: e.target.value })} className="h-10 rounded-lg border border-line px-2 text-sm" aria-label="Who it's for">
+                  {Object.entries(FOR_LABEL).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                </select>
+                <button onClick={() => setCustom(custom.filter((_, j) => j !== i))} className="h-10 px-3 text-sm text-red-700">Delete</button>
+              </div>
+              <textarea value={c.text} onChange={(e) => edit(i, { text: e.target.value })} rows={5} className="mt-2 w-full rounded-lg border border-line p-3 text-sm" />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="grid sm:grid-cols-2 gap-3">
+        <label className="block">
+          <span className="text-sm font-medium text-ink">Discount code (<code>{'{code}'}</code>)</span>
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="mt-1 w-full h-10 rounded-lg border border-line px-3 text-sm" placeholder="CART100" />
         </label>
-      ))}
+        <label className="block">
+          <span className="text-sm font-medium text-ink">Ship date (<code>{'{shipBy}'}</code>)</span>
+          <input value={shipBy} onChange={(e) => setShipBy(e.target.value)} className="mt-1 w-full h-10 rounded-lg border border-line px-3 text-sm" placeholder="by Wednesday, 16 Dec" />
+        </label>
+      </section>
+
+      <section>
+        <button onClick={() => setShowBuiltIn(!showBuiltIn)} className="font-semibold text-ink inline-flex items-center gap-1">
+          Built-in templates ({data.templates.length}) {showBuiltIn ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+        <p className="text-xs text-ink-mute">Used by the Today list. Edit freely; clear a box to go back to the default.</p>
+        {showBuiltIn && (
+          <div className="mt-3 space-y-4">
+            {data.templates.map((t) => (
+              <label key={t.key} className="block">
+                <span className="text-sm font-medium text-ink">{t.label}{t.edited && <span className="ml-2 text-xs text-ink-mute">(edited)</span>}</span>
+                <textarea value={texts[t.key]} onChange={(e) => setTexts({ ...texts, [t.key]: e.target.value })} rows={6} className="mt-1 w-full rounded-lg border border-line p-3 text-sm" />
+              </label>
+            ))}
+          </div>
+        )}
+      </section>
+
       <button onClick={save} disabled={saving} className="btn-primary h-11 px-5"><Check className="w-4 h-4" /> {saving ? 'Saving…' : 'Save templates'}</button>
     </div>
   );
@@ -304,7 +347,7 @@ const WhatsAppDesk = () => {
             {data.log.map((m) => (
               <li key={m._id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-ink"><b>{names[m.phone] || `+91 ${m.phone}`}</b> · {LABEL[m.step] || m.step || 'Message'} <Chip status={m.status} /></p>
+                  <p className="text-sm text-ink"><b>{names[m.phone] || `+91 ${m.phone}`}</b> · {LABEL[m.step] || (m.step && m.step.startsWith('custom_') ? 'Your template' : m.step) || 'Message'} <Chip status={m.status} /></p>
                   <p className="text-xs text-ink-mute">{when(m.sentAt)} · +91 {m.phone}</p>
                 </div>
                 {m.status !== 'skipped' && (

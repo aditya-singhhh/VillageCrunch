@@ -24,7 +24,8 @@ async function config() {
   const d = (s.toObject && s.toObject().desk) || {};
   const templates = {};
   for (const t of d.templates || []) if (t && desk.DEFAULT_TEMPLATES[t.key] && t.text) templates[t.key] = t.text;
-  return { templates, codes: { leadCode: d.leadCode || desk.DEFAULT_CODES.leadCode, shipBy: d.shipBy || desk.DEFAULT_CODES.shipBy } };
+  const custom = (d.custom || []).filter((c) => c && c.id && c.text).map((c) => ({ id: c.id, name: c.name, for: c.for, text: c.text }));
+  return { templates, custom, codes: { leadCode: d.leadCode || desk.DEFAULT_CODES.leadCode, shipBy: d.shipBy || desk.DEFAULT_CODES.shipBy } };
 }
 
 router.use(protect, admin);
@@ -58,6 +59,7 @@ router.get('/', async (req, res) => {
     })),
     leadCode: cfg.codes.leadCode,
     shipBy: cfg.codes.shipBy,
+    custom: cfg.custom,
   });
 });
 
@@ -104,12 +106,12 @@ router.get('/compose/:kind/:refId', async (req, res) => {
     const order = await Order.findById(refId).catch(() => null);
     if (!order) return res.status(404).json({ message: 'Order not found' });
     const a = order.shippingAddress || {};
-    return res.json({ kind, refId, phone: desk.ten(a.phone), name: a.name || '', options: desk.composeFor({ order, ...cfg }) });
+    return res.json({ kind, refId, phone: desk.ten(a.phone), name: a.name || '', options: desk.composeFor({ order, templates: cfg.templates, codes: cfg.codes, custom: cfg.custom }) });
   }
   if (kind === 'lead') {
     const lead = await Lead.findById(refId).catch(() => null);
     if (!lead) return res.status(404).json({ message: 'Lead not found' });
-    return res.json({ kind, refId, phone: desk.ten(lead.phone), name: lead.name || '', options: desk.composeFor({ lead, ...cfg }) });
+    return res.json({ kind, refId, phone: desk.ten(lead.phone), name: lead.name || '', options: desk.composeFor({ lead, templates: cfg.templates, codes: cfg.codes, custom: cfg.custom }) });
   }
   res.status(400).json({ message: 'kind must be order or lead' });
 });
@@ -135,7 +137,16 @@ router.put('/templates', async (req, res) => {
   }
   const leadCode = b.leadCode === undefined ? cur.leadCode : clean(String(b.leadCode), 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
   const shipBy = b.shipBy === undefined ? cur.shipBy : clean(String(b.shipBy), 60);
-  s.desk = { templates: Object.entries(map).map(([key, text]) => ({ key, text })), leadCode: leadCode || undefined, shipBy: shipBy || undefined };
+  let custom = (cur.custom || []).map((c) => ({ id: c.id, name: c.name, for: c.for, text: c.text }));
+  if (Array.isArray(b.custom)) {
+    custom = b.custom.slice(0, 30).map((c, i) => ({
+      id: clean(String((c && c.id) || ''), 24).replace(/[^a-z0-9]/gi, '') || `${Date.now().toString(36)}${i}`,
+      name: clean(c && c.name, 60) || 'My template',
+      for: ['order', 'lead', 'any'].includes(c && c.for) ? c.for : 'any',
+      text: clean(c && c.text, 1500),
+    })).filter((c) => c.text);
+  }
+  s.desk = { templates: Object.entries(map).map(([key, text]) => ({ key, text })), leadCode: leadCode || undefined, shipBy: shipBy || undefined, custom };
   await s.save();
   res.json({ ok: true });
 });

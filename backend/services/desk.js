@@ -248,13 +248,16 @@ function summarizeCustomers(orders, messages) {
 }
 
 /** All templates filled in for one order or lead, for the "Message" composer. */
-function composeFor({ order, lead, templates = {}, codes = {} }) {
+function composeFor({ order, lead, templates = {}, codes = {}, custom = [] }) {
   const tpl = { ...DEFAULT_TEMPLATES, ...templates };
   const cfg = { ...DEFAULT_CODES, ...codes };
   const vars = order ? orderVars(order, cfg) : leadVars(lead, cfg);
   if (order && !vars.link) vars.link = vars.shop;
   const keys = Object.keys(DEFAULT_TEMPLATES).filter((k) => (order ? k.startsWith('order_') : k.startsWith('lead_')));
-  return keys.map((key) => ({ key, label: TEMPLATE_LABELS[key], text: render(tpl[key], vars) }));
+  const mine = custom
+    .filter((c) => c && c.text && (c.for === 'any' || c.for === (order ? 'order' : 'lead')))
+    .map((c) => ({ key: `custom_${c.id}`, label: `★ ${c.name}`, text: render(c.text, vars), custom: true }));
+  return [...mine, ...keys.map((key) => ({ key, label: TEMPLATE_LABELS[key], text: render(tpl[key], vars) }))];
 }
 
 module.exports = { composeFor, DEFAULT_TEMPLATES, TEMPLATE_LABELS, DEFAULT_CODES, computeQueue, summarizeCustomers, render, firstName, itemName, ten };
