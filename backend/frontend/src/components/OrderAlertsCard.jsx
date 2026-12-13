@@ -16,7 +16,7 @@ const OrderAlertsCard = () => {
   if (hidden) {
     return (
       <button onClick={() => setHidden(false)} className="mb-4 inline-flex items-center gap-1.5 text-sm text-action">
-        <Bell className="w-4 h-4" /> Order alerts setup
+        <Bell className="w-4 h-4" /> Order alerts &amp; team emails
       </button>
     );
   }
