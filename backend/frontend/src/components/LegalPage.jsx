@@ -5,7 +5,7 @@ export const BUSINESS = {
   name: 'VillageCrunch',
   address: 'Tetarabad, Chandpura, Sadar, Khagaria, Bihar 851204, India',
   email: 'hello@villagecrunch.in',
-  phone: '+91 72049 99517',
+  phone: '+91 72049 99567',
   fssai: '21225010005205',
 };
 
@@ -26,7 +26,7 @@ const LegalPage = ({ title, path, updated, intro, sections }) => (
       <section className="mt-10 rounded-lg bg-white border border-line p-5 text-[15px] text-ink-soft">
         <p className="font-semibold text-ink">{BUSINESS.name}</p>
         <p>{BUSINESS.address}</p>
-        <p>Email: <a className="text-action underline" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> · Phone: <a className="text-action underline" href="tel:+917204999517">{BUSINESS.phone}</a></p>
+        <p>Email: <a className="text-action underline" href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> · Phone: <a className="text-action underline" href="tel:+917204999567">{BUSINESS.phone}</a></p>
         <p>FSSAI Lic. No. {BUSINESS.fssai}</p>
         <p className="mt-2">See also: <Link className="text-action underline" to="/terms">Terms</Link> · <Link className="text-action underline" to="/privacy">Privacy</Link> · <Link className="text-action underline" to="/returns-policy">Cancellation & refunds</Link> · <Link className="text-action underline" to="/shipping-policy">Shipping</Link></p>
       </section>

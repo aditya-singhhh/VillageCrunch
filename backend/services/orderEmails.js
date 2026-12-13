@@ -7,7 +7,7 @@
  * (EMAIL_USER + EMAIL_PASSWORD / EMAIL_APP_PASSWORD) or the customer signed up by phone.
  */
 const SITE = process.env.SITE_URL || 'https://villagecrunch.in';
-const WHATSAPP = '+91 72049 99517';
+const WHATSAPP = '+91 72049 99567';
 
 let transportOverride = null;
 const __setTransport = (t) => { transportOverride = t; };
@@ -53,7 +53,7 @@ function layout(title, bodyHtml) {
 <tr><td align="center" style="padding:8px 32px 0"><img src="${ART}/email-divider.png" width="520" alt="" style="display:block;width:100%;max-width:520px;height:auto;border:0"></td></tr>
 <tr><td style="padding:14px 32px 22px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#6b5646;text-align:center">
 <b style="color:#2B1A10;font-family:Georgia,serif;font-size:15px">Team VillageCrunch</b><br>
-<a href="${SITE}" style="${LINK}">villagecrunch.in</a> &nbsp;·&nbsp; WhatsApp <a href="https://wa.me/917204999517" style="${LINK}">${WHATSAPP}</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/village.crunch" style="${LINK}">@village.crunch</a></td></tr>
+<a href="${SITE}" style="${LINK}">villagecrunch.in</a> &nbsp;·&nbsp; WhatsApp <a href="https://wa.me/917204999567" style="${LINK}">${WHATSAPP}</a> &nbsp;·&nbsp; <a href="https://www.instagram.com/village.crunch" style="${LINK}">@village.crunch</a></td></tr>
 <tr><td><img src="${ART}/email-footer.png" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -167,7 +167,7 @@ async function contactReceived(contact) {
           subject: 'We got your message · VillageCrunch',
           html: layout('We got your message', H1('We got your message') + P(`${hi} 🙏`)
             + P(`Thank you for writing to VillageCrunch. We've received your message${subject ? ` about <b>${esc(subject)}</b>` : ''} and will reply to this email within 24 hours, usually much sooner.`)
-            + P(`If it's about an order and urgent, you can also WhatsApp us at <a href="https://wa.me/917204999517" style="${LINK}">${WHATSAPP}</a>.`, true)),
+            + P(`If it's about an order and urgent, you can also WhatsApp us at <a href="https://wa.me/917204999567" style="${LINK}">${WHATSAPP}</a>.`, true)),
           text: `${hi.replace(/&[^;]+;/g, '')},\n\nThank you for writing to VillageCrunch. We've received your message and will reply to this email within 24 hours, usually much sooner.\n\nUrgent order question? WhatsApp ${WHATSAPP}.\n\n- Team VillageCrunch`,
         });
         out.ack = 'sent';

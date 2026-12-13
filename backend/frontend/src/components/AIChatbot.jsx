@@ -341,7 +341,7 @@ const AIChatbot = () => {
         { label: '📋 Policy Details', value: 'return policy details' }
       ]);
       return '🔄 **7-day guarantee**\n\n' +
-        'Damaged, wrong, missing or a quality problem? Send a photo within 7 days of delivery on WhatsApp +91 72049 99517.\n\n' +
+        'Damaged, wrong, missing or a quality problem? Send a photo within 7 days of delivery on WhatsApp +91 72049 99567.\n\n' +
         '✅ Fresh pack or full refund, your choice\n' +
         '✅ No need to send the product back\n' +
         '✅ Cancel free before it ships\n\n' +
@@ -426,7 +426,7 @@ const AIChatbot = () => {
         'Products, Prices, Delivery\n\n' +
         '👤 **Talk to team for:**\n' +
         'Orders, Returns, Issues\n\n' +
-        '📞 WhatsApp +91 72049 99517\n' +
+        '📞 WhatsApp +91 72049 99567\n' +
         '📧 hello@villagecrunch.in';
     }
 
