@@ -2,7 +2,7 @@
  * Checkout leads ("abandoned checkouts").
  *  POST /api/leads            public: phone (+ name, cart) saved as soon as it's typed at checkout
  *  GET  /api/leads            admin: recent leads, newest first
- *  PUT  /api/leads/:id        admin: { status: 'contacted' | 'open' }
+ *  PUT  /api/leads/:id        admin: { status: 'contacted' | 'open' | 'opted_out' }
  */
 const express = require('express');
 const router = express.Router();
@@ -54,7 +54,7 @@ router.get('/', protect, admin, async (req, res) => {
 router.put('/:id', protect, admin, async (req, res) => {
   const lead = await Lead.findById(req.params.id);
   if (!lead) return res.status(404).json({ message: 'Not found' });
-  if (['open', 'contacted'].includes(req.body?.status)) lead.status = req.body.status;
+  if (['open', 'contacted', 'opted_out'].includes(req.body?.status)) lead.status = req.body.status;
   await lead.save();
   res.json(lead);
 });

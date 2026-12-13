@@ -658,6 +658,12 @@ export const getDeliveryEta = async (pin) => {
 // ✅ Checkout leads (admin)
 export const getLeads = async () => (await api.get('/leads')).data;
 export const updateLead = async (id, status) => (await api.put(`/leads/${id}`, { status })).data;
+// WhatsApp Desk (admin)
+export const getDesk = async () => (await api.get('/desk')).data;
+export const logDeskMessage = async (body) => (await api.post('/desk/log', body)).data;
+export const setDeskMessageStatus = async (id, status) => (await api.put(`/desk/log/${id}`, { status })).data;
+export const getDeskTimeline = async (phone) => (await api.get(`/desk/timeline/${phone}`)).data;
+export const saveDeskTemplates = async (body) => (await api.put('/desk/templates', body)).data;
 // Post-delivery feedback
 // FormData (photos): override the instance's JSON content type so axios sends multipart with a boundary.
 export const sendFeedback = async (formData) => (await api.post('/feedback', formData, { headers: { 'Content-Type': 'multipart/form-data' } })).data;
