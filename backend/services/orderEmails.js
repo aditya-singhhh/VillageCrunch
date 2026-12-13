@@ -132,7 +132,7 @@ async function contactReceived(contact) {
     const transport = getTransport();
     if (!transport) return { ack: 'skipped:not-set-up', team: 'skipped:not-set-up' };
     const from = { name: 'VillageCrunch', address: process.env.EMAIL_USER || 'hello@villagecrunch.in' };
-    const teamTo = process.env.ADMIN_EMAIL || process.env.EMAIL_USER || 'hello@villagecrunch.in';
+    const teamTo = process.env.EMAIL_USER || 'hello@villagecrunch.in';
     const name = one(contact.name, 60);
     const subject = one(contact.subject, 80);
     const to = realEmail(one(contact.email, 120));
@@ -168,4 +168,69 @@ async function contactReceived(contact) {
   return out;
 }
 
-module.exports = { notify, build, customerEmail, contactReceived, __setTransport };
+/* ---------------------------------------------------------------- team updates */
+
+/** Team inboxes from Admin > Settings (alerts.emails); falls back to ADMIN_EMAIL / EMAIL_USER. */
+async function teamRecipients({ fallback = true } = {}) {
+  let list = [];
+  try {
+    const Settings = require('../models/Settings');
+    const s = await Settings.getSettings();
+    const o = s.toObject ? s.toObject() : s;
+    list = (o.alerts?.emails || []).filter((e) => realEmail(e));
+  } catch (_) { /* settings unavailable */ }
+  if (!list.length && fallback) {
+    const f = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
+    if (f) list = [f];
+  }
+  return list;
+}
+
+const TEAM_TITLE = {
+  shipped: ['📦', 'Picked up by courier'],
+  delivered: ['✅', 'Delivered'],
+  returned: ['↩️', 'Returning to us (RTO)'],
+  cancelled: ['❌', 'Cancelled'],
+};
+
+/** Short courier-update email to the team: "Delivered: #ORD... · Rs 449 COD · Thane". Never throws. */
+async function teamUpdate(order, status, { note } = {}) {
+  try {
+    const t = TEAM_TITLE[status];
+    if (!t || !order || order.isTest) return 'skipped';
+    const transport = getTransport();
+    if (!transport) return 'skipped:not-set-up';
+    const to = await teamRecipients();
+    if (!to.length) return 'skipped:no-recipients';
+    const cod = order.paymentInfo?.method === 'cod';
+    const amount = `₹${Math.round(Number(order.totalPrice) || 0).toLocaleString('en-IN')}`;
+    const pay = cod ? (status === 'delivered' ? 'COD collected' : 'COD') : 'paid online';
+    const a = order.shippingAddress || {};
+    const where = [firstName(a.name), a.city].filter(Boolean).join(', ');
+    const items = (order.items || []).map((i) => `${i.name} × ${Number(i.quantity) || 1}`).join(', ');
+    const d = order.delhivery || {};
+    const scan = [d.scan, d.location].filter(Boolean).join(' · ');
+    const lines = [
+      `${t[1]}: order #${order.orderNumber}`,
+      `${amount} · ${pay}${where ? ` · ${where}` : ''}`,
+      items,
+      scan && `Courier: ${scan}`,
+      d.awb && `AWB ${d.awb}`,
+      note,
+      '',
+      `${SITE}/admin`,
+    ].filter((x) => x !== undefined && x !== null && x !== false);
+    await transport.sendMail({
+      from: { name: 'VillageCrunch Orders', address: process.env.EMAIL_USER || 'hello@villagecrunch.in' },
+      to,
+      subject: `${t[0]} ${t[1]}: #${order.orderNumber} · ${amount}${where ? ` · ${where}` : ''}`,
+      text: lines.join('\n'),
+    });
+    return 'sent';
+  } catch (e) {
+    console.error(`Team ${status} email failed:`, e.message);
+    return `failed:${e.message}`;
+  }
+}
+
+module.exports = { notify, build, customerEmail, contactReceived, teamRecipients, teamUpdate, __setTransport };

@@ -281,6 +281,7 @@ const sendOrderConfirmationEmail = async (email, orderData) => {
 // Send order notification to admin
 const sendAdminOrderNotification = async (orderData, userData) => {
   try {
+    if (!process.env.EMAIL_USER) return { success: false, skipped: true };
     const transporter = createTransporter();
 
     const htmlContent = `
@@ -364,7 +365,7 @@ const sendAdminOrderNotification = async (orderData, userData) => {
         name: 'VillageCrunch Orders',
         address: process.env.EMAIL_USER
       },
-      to: process.env.ADMIN_EMAIL || process.env.EMAIL_USER,
+      to: await require('../services/orderEmails').teamRecipients(),
       subject: `🚨 New Order Alert #${orderData.orderNumber} - ₹${orderData.totalPrice} - VillageCrunch`,
       html: htmlContent,
     };

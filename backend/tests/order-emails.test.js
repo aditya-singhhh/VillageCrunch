@@ -69,3 +69,23 @@ test('contact form: sender gets a short receipt, the team gets the message with 
   assert.match(ack.html, /Shipping Query/);
   assert.equal(ack.html.includes('Do you ship to UAE'), false, 'receipt never repeats the message text');
 });
+
+test('team emails: configurable list (admin only) gets new-order and courier updates', async () => {
+  const admin = await h.makeAdmin();
+  const buyer = await h.makeUser();
+  assert.equal((await app.api('PUT', '/api/settings/alerts/emails', { emails: 'a@example.com' }, buyer.token)).status, 403);
+  assert.equal((await app.api('PUT', '/api/settings/alerts/emails', { emails: 'not-an-email' }, admin.token)).status, 400);
+  const saved = await app.api('PUT', '/api/settings/alerts/emails', { emails: 'owner@example.com, Partner@Example.com' }, admin.token);
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.emails, ['owner@example.com', 'partner@example.com']);
+  assert.deepEqual((await app.api('GET', '/api/settings/alerts', undefined, admin.token)).body.emails, ['owner@example.com', 'partner@example.com']);
+
+  const before = sent.length;
+  const r = await mails.teamUpdate({ orderNumber: 'ORD1', totalPrice: 449, paymentInfo: { method: 'cod' }, shippingAddress: { name: 'Asha K', city: 'Thane' }, items: [{ name: 'Thekua', quantity: 1 }], delhivery: { awb: '123', scan: 'Delivered' } }, 'delivered');
+  assert.equal(r, 'sent');
+  const m = sent[sent.length - 1];
+  assert.equal(sent.length, before + 1);
+  assert.deepEqual(m.to, ['owner@example.com', 'partner@example.com']);
+  assert.match(m.subject, /Delivered: #ORD1 · ₹449 · Asha, Thane/);
+  assert.match(m.text, /COD collected/);
+});

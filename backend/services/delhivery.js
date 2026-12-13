@@ -327,10 +327,12 @@ async function syncTracking({ force = false, orders = null } = {}) {
       const sh = found[String(order.delhivery.awb)];
       if (!sh) continue;
       const before = `${order.status}|${order.delhivery?.state}|${order.delhivery?.scan}`;
+      const prevStatus = order.status;
       const event = applyShipment(order, sh);
       await order.save();
       if (before !== `${order.status}|${order.delhivery?.state}|${order.delhivery?.scan}`) changed += 1;
-      if (event) notify(order, event).catch(() => {});
+      if (event) await notify(order, event).catch(() => {});
+      if (order.status !== prevStatus) await require('./orderEmails').teamUpdate(order, order.status).catch(() => {});
     }
     return { checked: list.length, found: Object.keys(found).length, changed };
   })();

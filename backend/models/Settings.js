@@ -106,6 +106,7 @@ const settingsSchema = new mongoose.Schema({
   },
   alerts: {
     ntfyTopic: String,
+    emails: [String], // team inboxes that get new-order and courier-update emails
   },
   // WhatsApp Cloud API (automatic order updates). The token is write-only from admin.
   whatsapp: {
