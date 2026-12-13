@@ -3,8 +3,12 @@ const router = express.Router();
 const Contact = require('../models/Contact');
 const { protect, admin } = require('../middleware/auth');
 
+// At most 5 messages per 15 minutes from one address (each one sends emails)
+const contactLimit = require('express-rate-limit')({ windowMs: 15 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false,
+  message: { success: false, message: 'Too many messages. Please try again in a few minutes, or WhatsApp us.' } });
+
 // POST /api/contact - Submit contact form
-router.post('/', async (req, res) => {
+router.post('/', process.env.NODE_ENV === 'test' ? (req, res, next) => next() : contactLimit, async (req, res) => {
   try {
     const { name, email, phone, subject, message } = req.body;
 
@@ -42,6 +46,9 @@ router.post('/', async (req, res) => {
     });
 
     await contact.save();
+
+    // "We got your message" to the sender + the message to hello@ (reply goes straight to them)
+    require('../services/orderEmails').contactReceived(contact).catch(() => {});
 
     res.status(201).json({
       success: true,

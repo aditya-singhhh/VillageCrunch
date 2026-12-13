@@ -665,6 +665,7 @@ export const getFeedback = async () => (await api.get('/feedback')).data;
 export const updateFeedback = async (id, status) => (await api.put(`/feedback/${id}`, { status })).data;
 export const getOrderAlerts = async () => (await api.get('/settings/alerts')).data;
 export const testOrderAlert = async () => (await api.post('/settings/alerts/test', {})).data;
+export const saveAlertEmails = async (emails) => (await api.put('/settings/alerts/emails', { emails })).data;
 // Online payments: webhook set-up and recovery of paid payments that have no order
 export const getPaymentWebhookInfo = async () => (await api.get('/payment/admin/webhook')).data;
 export const getStuckPayments = async () => (await api.get('/payment/admin/stuck')).data;

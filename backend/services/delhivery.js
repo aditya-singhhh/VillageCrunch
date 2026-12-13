@@ -318,7 +318,9 @@ async function syncTracking({ force = false, orders = null } = {}) {
     const cfg = await getConfig();
     if (!cfg.token) return { skipped: true, reason: 'not connected' };
     const Order = require('../models/Order');
-    const list = orders || (await Order.find({ status: { $nin: FINAL } })).filter((o) => o.delhivery?.awb && !o.isTest);
+    // One equality query per open status: Firestore reads only open orders, never the whole history
+    const OPEN = Order.schema.path('status').enumValues.filter((st) => !FINAL.includes(st));
+    const list = orders || (await Promise.all(OPEN.map((st) => Order.find({ status: st })))).flat().filter((o) => o.delhivery?.awb && !o.isTest);
     if (!list.length) return { checked: 0, changed: 0 };
     const found = await track(cfg, [...new Set(list.map((o) => String(o.delhivery.awb)))]);
     let changed = 0;
@@ -327,10 +329,12 @@ async function syncTracking({ force = false, orders = null } = {}) {
       const sh = found[String(order.delhivery.awb)];
       if (!sh) continue;
       const before = `${order.status}|${order.delhivery?.state}|${order.delhivery?.scan}`;
+      const prevStatus = order.status;
       const event = applyShipment(order, sh);
       await order.save();
       if (before !== `${order.status}|${order.delhivery?.state}|${order.delhivery?.scan}`) changed += 1;
-      if (event) notify(order, event).catch(() => {});
+      if (event) await notify(order, event).catch(() => {});
+      if (order.status !== prevStatus) await require('./orderEmails').teamUpdate(order, order.status).catch(() => {});
     }
     return { checked: list.length, found: Object.keys(found).length, changed };
   })();

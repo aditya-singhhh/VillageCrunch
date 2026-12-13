@@ -13,7 +13,21 @@ const MASALA_BLOCKED_MESSAGE = 'Masala items are coming soon and cannot be purch
 // @route GET /api/settings/alerts  (admin) - the ntfy topic to subscribe to on the phone
 router.get('/alerts', protect, admin, async (req, res) => {
   const topic = await require('../services/alerts').getTopic();
-  res.json({ topic, url: `https://ntfy.sh/${topic}` });
+  const emails = await require('../services/orderEmails').teamRecipients({ fallback: false });
+  res.json({ topic, url: `https://ntfy.sh/${topic}`, emails, emailReady: !!(process.env.EMAIL_USER && (process.env.EMAIL_PASSWORD || process.env.EMAIL_APP_PASSWORD)) });
+});
+
+// @route PUT /api/settings/alerts/emails  (admin) - who gets new-order and courier-update emails (max 5)
+router.put('/alerts/emails', protect, admin, async (req, res) => {
+  const raw = Array.isArray(req.body?.emails) ? req.body.emails : String(req.body?.emails || '').split(/[\s,;]+/);
+  const emails = [...new Set(raw.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))];
+  if (emails.length > 5) return res.status(400).json({ message: 'Up to 5 email addresses' });
+  const bad = emails.find((e) => !/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(e) || e.length > 120);
+  if (bad) return res.status(400).json({ message: `Not a valid email: ${bad}` });
+  const s = await Settings.getSettings();
+  s.alerts = { ...((s.toObject().alerts) || {}), emails };
+  await s.save();
+  res.json({ emails });
 });
 
 // @route POST /api/settings/alerts/test  (admin) - send a test alert

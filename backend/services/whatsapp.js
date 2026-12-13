@@ -105,7 +105,7 @@ async function sendTemplate(cfg, to, tpl, params) {
  * Send the update for `event` once. Returns 'sent' | 'skipped:<why>' | 'failed:<msg>'.
  * Saves order.notified[event] so the same update never goes twice.
  */
-async function notify(order, event) {
+async function notifyWhatsApp(order, event) {
   try {
     if (process.env.NODE_ENV === 'test' && !process.env.WHATSAPP_IN_TEST) return 'skipped:test';
     const tpl = TEMPLATES[event];
@@ -126,6 +126,17 @@ async function notify(order, event) {
     try { require('./alerts').push('WhatsApp update failed', `Order #${order?.orderNumber}: ${event} message not sent (${e.message}). Message the customer yourself.`, { tags: 'warning', priority: 'default' }).catch(() => {}); } catch (_) { /* optional */ }
     return `failed:${e.message}`;
   }
+}
+
+/**
+ * Order update for `event`: the email (shipped / delivered, when the customer gave an email)
+ * and then the WhatsApp message. Returns the WhatsApp result. Never throws.
+ */
+async function notify(order, event) {
+  if (event === 'shipped' || event === 'delivered') {
+    await require('./orderEmails').notify(order, event).catch(() => {});
+  }
+  return notifyWhatsApp(order, event);
 }
 
 /** Which update a status change should trigger. */
