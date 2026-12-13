@@ -85,7 +85,7 @@ const Footer = () => (
               <a href="tel:+916203009518" className={linkCls}><Phone className="w-4 h-4 mr-2" aria-hidden="true" />+91 62030 09518</a>
             </li>
             <li>
-              <a href="mailto:villagecrunchcontact@gmail.com" className={`${linkCls} break-all`}><Mail className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />villagecrunchcontact@gmail.com</a>
+              <a href="mailto:hello@villagecrunch.in" className={`${linkCls} break-all`}><Mail className="w-4 h-4 mr-2 flex-shrink-0" aria-hidden="true" />hello@villagecrunch.in</a>
             </li>
           </ul>
         </Section>

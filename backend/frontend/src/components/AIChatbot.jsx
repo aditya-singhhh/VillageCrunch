@@ -426,8 +426,8 @@ const AIChatbot = () => {
         'Products, Prices, Delivery\n\n' +
         '👤 **Talk to team for:**\n' +
         'Orders, Returns, Issues\n\n' +
-        '📞 +91-XXXXXXXXXX\n' +
-        '📧 support@villagecrunch.com';
+        '📞 WhatsApp +91 62030 09518\n' +
+        '📧 hello@villagecrunch.in';
     }
 
     // Default - Smart suggestions

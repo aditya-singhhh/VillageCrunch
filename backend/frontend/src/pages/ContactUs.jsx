@@ -109,7 +109,7 @@ const ContactUs = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-ink mb-1">Email Support</h3>
-                    <p className="text-ink-soft">villagecrunchcontact@gmail.com</p>
+                    <p className="text-ink-soft">hello@villagecrunch.in</p>
                     <p className="text-sm text-ink-mute">We respond within 24 hours</p>
                   </div>
                 </div>

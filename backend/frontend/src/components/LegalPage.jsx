@@ -4,7 +4,7 @@ import SEOHead from './SEOHead';
 export const BUSINESS = {
   name: 'VillageCrunch',
   address: 'Tetarabad, Chandpura, Sadar, Khagaria, Bihar 851204, India',
-  email: 'villagecrunchcontact@gmail.com',
+  email: 'hello@villagecrunch.in',
   phone: '+91 62030 09518',
   fssai: '21225010005205',
 };
