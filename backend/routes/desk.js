@@ -24,7 +24,7 @@ async function config() {
   const d = (s.toObject && s.toObject().desk) || {};
   const templates = {};
   for (const t of d.templates || []) if (t && desk.DEFAULT_TEMPLATES[t.key] && t.text) templates[t.key] = t.text;
-  return { templates, codes: { leadCode: d.leadCode || desk.DEFAULT_CODES.leadCode } };
+  return { templates, codes: { leadCode: d.leadCode || desk.DEFAULT_CODES.leadCode, shipBy: d.shipBy || desk.DEFAULT_CODES.shipBy } };
 }
 
 router.use(protect, admin);
@@ -57,6 +57,7 @@ router.get('/', async (req, res) => {
       key, label: desk.TEMPLATE_LABELS[key], text: cfg.templates[key] || desk.DEFAULT_TEMPLATES[key], edited: !!cfg.templates[key],
     })),
     leadCode: cfg.codes.leadCode,
+    shipBy: cfg.codes.shipBy,
   });
 });
 
@@ -95,6 +96,24 @@ router.put('/log/:id', async (req, res) => {
   res.json(msg);
 });
 
+// Every template filled in for one order or lead (the "Message" composer).
+router.get('/compose/:kind/:refId', async (req, res) => {
+  const { kind, refId } = req.params;
+  const cfg = await config();
+  if (kind === 'order') {
+    const order = await Order.findById(refId).catch(() => null);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    const a = order.shippingAddress || {};
+    return res.json({ kind, refId, phone: desk.ten(a.phone), name: a.name || '', options: desk.composeFor({ order, ...cfg }) });
+  }
+  if (kind === 'lead') {
+    const lead = await Lead.findById(refId).catch(() => null);
+    if (!lead) return res.status(404).json({ message: 'Lead not found' });
+    return res.json({ kind, refId, phone: desk.ten(lead.phone), name: lead.name || '', options: desk.composeFor({ lead, ...cfg }) });
+  }
+  res.status(400).json({ message: 'kind must be order or lead' });
+});
+
 router.get('/timeline/:phone', async (req, res) => {
   const phone = desk.ten(req.params.phone);
   if (!phone) return res.status(400).json({ message: 'Phone required' });
@@ -115,7 +134,8 @@ router.put('/templates', async (req, res) => {
     else map[key] = t;
   }
   const leadCode = b.leadCode === undefined ? cur.leadCode : clean(String(b.leadCode), 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  s.desk = { templates: Object.entries(map).map(([key, text]) => ({ key, text })), leadCode: leadCode || undefined };
+  const shipBy = b.shipBy === undefined ? cur.shipBy : clean(String(b.shipBy), 60);
+  s.desk = { templates: Object.entries(map).map(([key, text]) => ({ key, text })), leadCode: leadCode || undefined, shipBy: shipBy || undefined };
   await s.save();
   res.json({ ok: true });
 });

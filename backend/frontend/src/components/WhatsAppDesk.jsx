@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MessageCircle, RefreshCw, SkipForward, Pencil, Download, ChevronDown, ChevronUp, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getDesk, logDeskMessage, setDeskMessageStatus, getDeskTimeline, saveDeskTemplates } from '../utils/api';
+import { getDesk, logDeskMessage, setDeskMessageStatus, getDeskTimeline, saveDeskTemplates, getDeskCompose } from '../utils/api';
 import { formatINR } from '../utils/format';
 
 /**
@@ -21,6 +21,7 @@ const STATUS = {
 };
 const NEXT_STATUSES = ['replied', 'confirmed', 'reviewed', 'no_reply', 'wrong_number', 'opted_out'];
 const LABEL = {
+  order_delayed: 'Delay: sorry + ship date', order_delayed_cod: 'Delay COD: sorry + confirm', custom: 'Own message',
   order_confirm_cod: 'COD confirm', order_confirmed: 'Order confirmed', order_shipped: 'Shipped', order_review: 'Review ask',
   order_reorder: 'Reorder nudge', lead_1: 'Cart · touch 1', lead_2: 'Cart · touch 2', lead_3: 'Cart · touch 3',
 };
@@ -114,8 +115,40 @@ const QueueCard = ({ item, onDone }) => {
   );
 };
 
-const PersonRow = ({ title, sub, meta, phone, children }) => {
+/** Pick a template for one person, see it filled in, edit, send in one tap. */
+const Composer = ({ kind, refId, onClose }) => {
+  const [data, setData] = useState(null);
+  const [key, setKey] = useState('');
+  const [text, setText] = useState('');
+  useEffect(() => {
+    getDeskCompose(kind, refId).then((d) => { setData(d); setKey(d.options[0]?.key || 'custom'); setText(d.options[0]?.text || ''); })
+      .catch(() => { toast.error('Could not load templates'); onClose(); });
+  }, [kind, refId]);
+  if (!data) return <p className="text-sm text-ink-mute mt-3">Loading templates…</p>;
+  const pick = (k) => { setKey(k); setText(k === 'custom' ? 'Namaste 🙏\n\n\n– Team VillageCrunch' : data.options.find((o) => o.key === k)?.text || ''); };
+  const send = async () => {
+    try { await logDeskMessage({ kind, refId, phone: data.phone, step: key, text }); toast.success('Logged. Press Send in WhatsApp.'); onClose(true); } catch (e) { toast.error(e.response?.data?.message || 'Could not save'); }
+  };
+  return (
+    <div className="mt-3 rounded-lg border border-line bg-paper p-3">
+      <label className="block text-sm font-medium text-ink">Message template
+        <select value={key} onChange={(e) => pick(e.target.value)} className="mt-1 w-full h-10 rounded-lg border border-line bg-white px-2 text-sm">
+          {data.options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+          <option value="custom">Write my own</option>
+        </select>
+      </label>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} className="mt-2 w-full rounded-lg border border-line bg-white p-3 text-sm" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <a href={waLink(data.phone, text)} target="_blank" rel="noreferrer" onClick={send} className="btn-primary h-10 px-4 text-sm"><MessageCircle className="w-4 h-4" /> Send on WhatsApp</a>
+        <button onClick={() => onClose()} className="h-10 px-3 text-sm text-ink-soft">Cancel</button>
+      </div>
+    </div>
+  );
+};
+
+const PersonRow = ({ title, sub, meta, phone, compose, onSent, children }) => {
   const [open, setOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
   return (
     <li className="bg-white border border-line rounded-lg p-4">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -124,13 +157,15 @@ const PersonRow = ({ title, sub, meta, phone, children }) => {
           <p className="text-sm text-ink-soft truncate">{sub}</p>
           <div className="text-xs text-ink-mute mt-0.5">{meta}</div>
         </div>
-        <div className="flex gap-2">
-          <a href={waLink(phone)} target="_blank" rel="noreferrer" className="btn-secondary h-10 px-3 text-sm"><MessageCircle className="w-4 h-4" /> Chat</a>
+        <div className="flex flex-wrap gap-2">
+          {compose && <button onClick={() => setWriting(!writing)} className="btn-primary h-10 px-3 text-sm"><MessageCircle className="w-4 h-4" /> Message</button>}
+          <a href={waLink(phone)} target="_blank" rel="noreferrer" className="btn-secondary h-10 px-3 text-sm">Open chat</a>
           <button onClick={() => setOpen(!open)} className="h-10 px-3 text-sm text-action inline-flex items-center gap-1">
             History {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
       </div>
+      {writing && compose && <Composer kind={compose.kind} refId={compose.refId} onClose={(sent) => { setWriting(false); if (sent && onSent) onSent(); }} />}
       {children}
       {open && <Timeline phone={phone} />}
     </li>
@@ -140,10 +175,11 @@ const PersonRow = ({ title, sub, meta, phone, children }) => {
 const TemplatesTab = ({ data, reload }) => {
   const [texts, setTexts] = useState(() => Object.fromEntries(data.templates.map((t) => [t.key, t.text])));
   const [code, setCode] = useState(data.leadCode || '');
+  const [shipBy, setShipBy] = useState(data.shipBy || '');
   const [saving, setSaving] = useState(false);
   const save = async () => {
     setSaving(true);
-    try { await saveDeskTemplates({ templates: texts, leadCode: code }); toast.success('Templates saved'); reload(); } catch (e) { toast.error(e.response?.data?.message || 'Could not save'); }
+    try { await saveDeskTemplates({ templates: texts, leadCode: code, shipBy }); toast.success('Templates saved'); reload(); } catch (e) { toast.error(e.response?.data?.message || 'Could not save'); }
     setSaving(false);
   };
   return (
@@ -151,11 +187,15 @@ const TemplatesTab = ({ data, reload }) => {
       <p className="text-sm text-ink-soft">
         These fill in automatically: <code>{'{name}'}</code> first name, <code>{'{item}'}</code> first product, <code>{'{order}'}</code> order number,
         <code>{' {total}'}</code>, <code>{'{tracking}'}</code> tracking link, <code>{'{review}'}</code> review page, <code>{'{link}'}</code>/<code>{'{shop}'}</code> product page,
-        <code>{' {code}'}</code> the code below. Clear a box to go back to the default.
+        <code>{' {code}'}</code> the code below, <code>{'{shipBy}'}</code> the ship date below. Clear a box to go back to the default.
       </p>
       <label className="block max-w-xs">
         <span className="text-sm font-medium text-ink">Code for abandoned checkouts (touch 3)</span>
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="mt-1 w-full h-10 rounded-lg border border-line px-3 text-sm" placeholder="CART100" />
+      </label>
+      <label className="block max-w-sm">
+        <span className="text-sm font-medium text-ink">Ship date for the delay message (<code>{'{shipBy}'}</code>)</span>
+        <input value={shipBy} onChange={(e) => setShipBy(e.target.value)} className="mt-1 w-full h-10 rounded-lg border border-line px-3 text-sm" placeholder="by Wednesday, 16 Dec" />
       </label>
       {data.templates.map((t) => (
         <label key={t.key} className="block">
@@ -228,10 +268,11 @@ const WhatsAppDesk = () => {
             ))}
             <button onClick={() => downloadContacts([], leads, true)} className="h-9 px-3 text-sm text-action inline-flex items-center gap-1"><Download className="w-4 h-4" /> New leads as contacts</button>
           </div>
+          <p className="text-sm text-ink-soft mb-3">Tap <b>Message</b> on anyone to pick a template (cart reminders 1–3), check it, and send.</p>
           {leadShown.length === 0 ? <p className="text-ink-mute">Nothing here.</p> : (
             <ul className="space-y-3">
               {leadShown.map((l) => (
-                <PersonRow key={l._id} phone={l.phone} title={l.name || 'No name'}
+                <PersonRow key={l._id} phone={l.phone} title={l.name || 'No name'} compose={{ kind: 'lead', refId: l._id }} onSent={load}
                   sub={`${(l.items || []).map((i) => `${i.name} × ${i.quantity}`).join(', ') || 'Cart not captured'}${l.total ? ` · ${formatINR(l.total)}` : ''}`}
                   meta={<>Left checkout {when(l.lastSeenAt)} · {l.source || 'web'} · messages sent: {l.touches}/3 {l.lastStatus && <Chip status={l.lastStatus} />} {l.converted && <Chip status="confirmed" />}</>} />
               ))}
@@ -246,9 +287,10 @@ const WhatsAppDesk = () => {
             <button onClick={() => downloadContacts(customers, [], true)} className="h-9 px-3 text-sm text-action inline-flex items-center gap-1"><Download className="w-4 h-4" /> New customers as contacts</button>
             <button onClick={() => downloadContacts(customers, leads, false)} className="h-9 px-3 text-sm text-ink-soft inline-flex items-center gap-1"><Download className="w-4 h-4" /> Everyone (customers + leads)</button>
           </div>
+          <p className="text-sm text-ink-soft mb-3">Tap <b>Message</b> to pick a template for their latest order: confirmed, delay + ship date, shipped, review, reorder, or your own.</p>
           <ul className="space-y-3">
             {customers.map((c) => (
-              <PersonRow key={c.phone} phone={c.phone} title={c.name || 'No name'}
+              <PersonRow key={c.phone} phone={c.phone} title={c.name || 'No name'} compose={c.lastOrderId ? { kind: 'order', refId: c.lastOrderId } : null} onSent={load}
                 sub={`${c.orders} order${c.orders === 1 ? '' : 's'} · ${formatINR(c.spent)} · last order ${when(c.lastOrderAt)} (${c.lastStatus})`}
                 meta={`Messages sent: ${c.messages}${c.lastMessageAt ? ` · last ${when(c.lastMessageAt)}` : ''}`} />
             ))}

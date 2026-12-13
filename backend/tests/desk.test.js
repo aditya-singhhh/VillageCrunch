@@ -61,6 +61,29 @@ test('desk: abandoned checkout gets 3 touches max, spaced out, and stops on repl
   assert.equal(desk.computeQueue({ leads: [{ ...lead, status: 'contacted', updatedAt: new Date(NOW - 4 * DAY), lastSeenAt: new Date(NOW - 5 * DAY) }], now: NOW })[0].step, 'lead_2');
 });
 
+test('desk: unshipped 3+ days gets a sorry + ship date instead of a plain confirmation', () => {
+  const late = ord({ _id: 'late', createdAt: new Date(NOW - 5 * DAY) });
+  const lateCod = ord({ _id: 'latecod', createdAt: new Date(NOW - 4 * DAY), paymentInfo: { method: 'cod' }, shippingAddress: { name: 'Amit', phone: '9000055555' } });
+  const q = desk.computeQueue({ orders: [late, lateCod], codes: { shipBy: 'by Wednesday, 16 Dec' }, now: NOW });
+  assert.deepEqual(q.map((x) => x.step).sort(), ['order_delayed', 'order_delayed_cod']);
+  assert.match(q.find((x) => x.refId === 'late').text, /will ship by Wednesday, 16 Dec\./);
+  assert.match(q.find((x) => x.refId === 'latecod').text, /reply YES/);
+  assert.equal(q[0].reason.startsWith('Not shipped for'), true);
+  // once the delay message is logged, no plain confirmation follows
+  const messages = [{ kind: 'order', refId: 'late', step: 'order_delayed', phone: '9123456780', status: 'sent', sentAt: new Date(NOW) }];
+  assert.ok(!desk.computeQueue({ orders: [late], messages, now: NOW }).length);
+});
+
+test('desk: composer fills every order or lead template for one person', () => {
+  const opts = desk.composeFor({ order: ord({ status: 'shipped', delhivery: { awb: 'AWB9' } }), codes: { shipBy: 'tomorrow' } });
+  assert.ok(opts.every((o) => o.key.startsWith('order_')));
+  assert.match(opts.find((o) => o.key === 'order_delayed').text, /will ship tomorrow\./);
+  assert.match(opts.find((o) => o.key === 'order_shipped').text, /AWB9/);
+  const lopts = desk.composeFor({ lead: { phone: '9811122233', name: 'Neha', items: [{ productId: 'p1', name: 'Sattu · Roasted Chana Powder (400 g)' }] } });
+  assert.deepEqual(lopts.map((o) => o.key), ['lead_1', 'lead_2', 'lead_3']);
+  assert.match(lopts[0].text, /^Namaste Neha 🙏\nYou left Sattu \(Roasted Chana Powder, 400 g\)/);
+});
+
 let app;
 test('desk API: admin only, log + status side effects, editable templates', async () => {
   app = await h.start();
@@ -90,10 +113,17 @@ test('desk API: admin only, log + status side effects, editable templates', asyn
     assert.equal((await Lead.findById(String(lead._id))).status, 'opted_out');
     assert.equal((await app.api('GET', '/api/desk/timeline/9876501234', undefined, token)).body.length, 1);
 
-    r = await app.api('PUT', '/api/desk/templates', { templates: { lead_3: 'Hi {name}, use {code}!', nope: 'x' }, leadCode: 'wapas50' }, token);
+    r = await app.api('GET', `/api/desk/compose/lead/${lead._id}`, undefined, token);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.phone, '9876501234');
+    assert.equal(r.body.options.length, 3);
+    assert.equal((await app.api('GET', '/api/desk/compose/order/nope', undefined, token)).status, 404);
+
+    r = await app.api('PUT', '/api/desk/templates', { templates: { lead_3: 'Hi {name}, use {code}!', nope: 'x' }, leadCode: 'wapas50', shipBy: 'by Wednesday, 16 Dec' }, token);
     assert.equal(r.status, 200);
     r = await app.api('GET', '/api/desk', undefined, token);
     assert.equal(r.body.leadCode, 'WAPAS50');
+    assert.equal(r.body.shipBy, 'by Wednesday, 16 Dec');
     assert.equal(r.body.templates.find((t) => t.key === 'lead_3').text, 'Hi {name}, use {code}!');
     assert.ok(r.body.templates.find((t) => t.key === 'lead_3').edited);
     await app.api('PUT', '/api/desk/templates', { templates: { lead_3: '' } }, token); // reset to default
