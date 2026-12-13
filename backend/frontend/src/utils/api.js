@@ -662,6 +662,7 @@ export const updateLead = async (id, status) => (await api.put(`/leads/${id}`, {
 export const getDesk = async () => (await api.get('/desk')).data;
 export const logDeskMessage = async (body) => (await api.post('/desk/log', body)).data;
 export const setDeskMessageStatus = async (id, status) => (await api.put(`/desk/log/${id}`, { status })).data;
+export const getDeskCompose = async (kind, refId) => (await api.get(`/desk/compose/${kind}/${refId}`)).data;
 export const getDeskTimeline = async (phone) => (await api.get(`/desk/timeline/${phone}`)).data;
 export const saveDeskTemplates = async (body) => (await api.put('/desk/templates', body)).data;
 // Post-delivery feedback

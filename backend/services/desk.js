@@ -12,6 +12,10 @@ const HOUR = 60 * 60 * 1000;
 
 /** Template keys, in the order the Desk shows them. Text is editable in Admin. */
 const DEFAULT_TEMPLATES = {
+  order_delayed_cod:
+    "Namaste {name} 🙏\nThank you for your patience with your order {order}. It took us a little longer than usual, and we're sorry about that. Your order is being prepared fresh in our kitchen in Bihar and will ship {shipBy}.\nPlease reply YES to confirm you'd still like it, and we'll send the tracking link as soon as it's on its way.\n\n– Team VillageCrunch",
+  order_delayed:
+    "Namaste {name} 🙏\nThank you for your patience with your order {order}. It took us a little longer than usual, and we're sorry about that. Your order is being prepared fresh in our kitchen in Bihar and will ship {shipBy}. We'll send you the tracking link as soon as it's on its way.\n\n– Team VillageCrunch",
   order_confirm_cod:
     'Namaste {name} 🙏\nThank you for your order {order} ({total}, cash on delivery)! Please reply YES to confirm, and our kitchen in Bihar will start preparing it.\n\n– Team VillageCrunch',
   order_confirmed:
@@ -31,6 +35,8 @@ const DEFAULT_TEMPLATES = {
 };
 
 const TEMPLATE_LABELS = {
+  order_delayed_cod: 'Delayed COD order: sorry + confirm',
+  order_delayed: 'Delayed order: sorry + ship date',
   order_confirm_cod: 'COD order: ask to confirm',
   order_confirmed: 'Prepaid order: confirmed, in the kitchen',
   order_shipped: 'Shipped: tracking link',
@@ -41,7 +47,8 @@ const TEMPLATE_LABELS = {
   lead_3: 'Abandoned checkout: day 7 (last, with code)',
 };
 
-const DEFAULT_CODES = { leadCode: 'CART100' };
+const DEFAULT_CODES = { leadCode: 'CART100', shipBy: 'in the next 2 days' };
+const DELAY_AFTER = 3 * DAY; // unshipped this long = say sorry
 
 // Statuses after which we stop the automatic follow-up for that person/order.
 const CLOSED = new Set(['replied', 'opted_out', 'wrong_number']);
@@ -94,6 +101,7 @@ function orderVars(order, codes) {
     review: `${SITE}/feedback`,
     shop: item ? productLink(item) : `${SITE}/products`,
     code: codes.leadCode,
+    shipBy: codes.shipBy,
   };
 }
 
@@ -156,8 +164,15 @@ function computeQueue({ orders = [], leads = [], messages = [], templates = {}, 
     const cod = o.paymentInfo && o.paymentInfo.method === 'cod';
     const placed = at(o.createdAt);
 
-    // 1) Just placed: personal confirmation (COD asks to confirm; prepaid says "in the kitchen")
-    if (['confirmed', 'processing'].includes(o.status) && !hasStep('order', id, ['order_confirm_cod', 'order_confirmed'])) {
+    // 1) Unshipped for 3+ days: say sorry with a ship date (replaces the plain confirmation)
+    const unshipped = ['confirmed', 'processing'].includes(o.status) && !(o.delhivery && o.delhivery.pickedUpAt);
+    if (unshipped && now - placed >= DELAY_AFTER) {
+      if (!hasStep('order', id, ['order_delayed', 'order_delayed_cod'])) {
+        const step = cod && !o.codVerified ? 'order_delayed_cod' : 'order_delayed';
+        push({ ...base, step, priority: 1, dueAt: placed + DELAY_AFTER, reason: `Not shipped for ${Math.floor((now - placed) / DAY)} days` });
+      }
+    } else if (unshipped && !hasStep('order', id, ['order_confirm_cod', 'order_confirmed', 'order_delayed', 'order_delayed_cod'])) {
+      // Just placed: personal confirmation (COD asks to confirm; prepaid says "in the kitchen")
       const step = cod && !o.codVerified ? 'order_confirm_cod' : 'order_confirmed';
       push({ ...base, step, priority: step === 'order_confirm_cod' ? 1 : 2, dueAt: placed, reason: cod ? 'New COD order' : 'New prepaid order' });
     }
@@ -220,7 +235,7 @@ function summarizeCustomers(orders, messages) {
     const c = map.get(p) || { phone: p, name: '', orders: 0, spent: 0, lastOrderAt: null, lastStatus: '', messages: 0, lastMessageAt: null };
     c.name = c.name || (o.shippingAddress && o.shippingAddress.name) || '';
     if (!['cancelled', 'pending'].includes(o.status)) { c.orders += 1; c.spent += Number(o.totalPrice) || 0; }
-    if (!c.lastOrderAt || at(o.createdAt) > at(c.lastOrderAt)) { c.lastOrderAt = o.createdAt; c.lastStatus = o.status; }
+    if (!c.lastOrderAt || at(o.createdAt) > at(c.lastOrderAt)) { c.lastOrderAt = o.createdAt; c.lastStatus = o.status; c.lastOrderId = String(o._id); c.lastOrderNumber = o.orderNumber; }
     map.set(p, c);
   }
   for (const m of messages) {
@@ -232,4 +247,14 @@ function summarizeCustomers(orders, messages) {
   return [...map.values()].sort((a, b) => at(b.lastOrderAt) - at(a.lastOrderAt));
 }
 
-module.exports = { DEFAULT_TEMPLATES, TEMPLATE_LABELS, DEFAULT_CODES, computeQueue, summarizeCustomers, render, firstName, itemName, ten };
+/** All templates filled in for one order or lead, for the "Message" composer. */
+function composeFor({ order, lead, templates = {}, codes = {} }) {
+  const tpl = { ...DEFAULT_TEMPLATES, ...templates };
+  const cfg = { ...DEFAULT_CODES, ...codes };
+  const vars = order ? orderVars(order, cfg) : leadVars(lead, cfg);
+  if (order && !vars.link) vars.link = vars.shop;
+  const keys = Object.keys(DEFAULT_TEMPLATES).filter((k) => (order ? k.startsWith('order_') : k.startsWith('lead_')));
+  return keys.map((key) => ({ key, label: TEMPLATE_LABELS[key], text: render(tpl[key], vars) }));
+}
+
+module.exports = { composeFor, DEFAULT_TEMPLATES, TEMPLATE_LABELS, DEFAULT_CODES, computeQueue, summarizeCustomers, render, firstName, itemName, ten };
