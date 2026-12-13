@@ -279,7 +279,7 @@ const Admin = () => {
     },
     business: {
       companyName: 'Premium Dry Fruits Store',
-      email: 'villagecrunchcontact@gmail.com',
+      email: 'hello@villagecrunch.in',
       phone: '+91 9876543210',
       address: '123 Business District, Delhi, India',
       gstNumber: '07AAACH7409R1Z5',
