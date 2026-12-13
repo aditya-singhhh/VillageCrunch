@@ -113,6 +113,8 @@ const settingsSchema = new mongoose.Schema({
     templates: [{ key: String, text: String }],
     leadCode: String,
     shipBy: String, // e.g. "by Wednesday, 16 Dec" for the delay message
+    // Templates the team adds themselves; for: 'order' (customers), 'lead' (abandoned checkouts) or 'any'
+    custom: [{ id: String, name: String, for: String, text: String }],
   },
   // WhatsApp Cloud API (automatic order updates). The token is write-only from admin.
   whatsapp: {

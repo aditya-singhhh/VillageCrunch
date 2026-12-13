@@ -121,7 +121,22 @@ test('desk API: admin only, log + status side effects, editable templates', asyn
 
     r = await app.api('PUT', '/api/desk/templates', { templates: { lead_3: 'Hi {name}, use {code}!', nope: 'x' }, leadCode: 'wapas50', shipBy: 'by Wednesday, 16 Dec' }, token);
     assert.equal(r.status, 200);
+    // your own templates: added, shown first in the composer for the right people, editable, removable
+    r = await app.api('PUT', '/api/desk/templates', { custom: [{ name: 'Holi offer', for: 'lead', text: 'Hi {name}, Holi special on {item}!' }, { name: 'Empty', text: '  ' }] }, token);
+    assert.equal(r.status, 200);
     r = await app.api('GET', '/api/desk', undefined, token);
+    assert.equal(r.body.custom.length, 1);
+    const cid = r.body.custom[0].id;
+    r = await app.api('GET', `/api/desk/compose/lead/${lead._id}`, undefined, token);
+    assert.equal(r.body.options[0].key, `custom_${cid}`);
+    assert.equal(r.body.options[0].label, '★ Holi offer');
+    assert.equal(r.body.options[0].text, 'Hi Neha, Holi special on Thekua 400 g!');
+    await app.api('PUT', '/api/desk/templates', { custom: [{ id: cid, name: 'Holi offer', for: 'order', text: 'Changed' }] }, token);
+    r = await app.api('GET', `/api/desk/compose/lead/${lead._id}`, undefined, token);
+    assert.ok(!r.body.options.some((o) => o.key === `custom_${cid}`)); // now for customers only
+
+    r = await app.api('GET', '/api/desk', undefined, token);
+    assert.equal(r.body.custom[0].text, 'Changed');
     assert.equal(r.body.leadCode, 'WAPAS50');
     assert.equal(r.body.shipBy, 'by Wednesday, 16 Dec');
     assert.equal(r.body.templates.find((t) => t.key === 'lead_3').text, 'Hi {name}, use {code}!');
