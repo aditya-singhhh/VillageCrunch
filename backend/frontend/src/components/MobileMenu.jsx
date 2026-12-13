@@ -60,8 +60,8 @@ const MobileMenu = ({ open, onClose, links, user, onLogout }) => {
           )}
         </div>
         <div className="border-t border-line px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] flex-shrink-0">
-          <a href="tel:+916203009518" className="inline-flex items-center gap-2 h-11 text-sm font-medium text-brand">
-            <Phone className="w-4 h-4" /> +91 62030 09518
+          <a href="tel:+917204999567" className="inline-flex items-center gap-2 h-11 text-sm font-medium text-brand">
+            <Phone className="w-4 h-4" /> +91 72049 99567
           </a>
         </div>
       </div>
