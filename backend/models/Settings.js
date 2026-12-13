@@ -108,6 +108,11 @@ const settingsSchema = new mongoose.Schema({
     ntfyTopic: String,
     emails: [String], // team inboxes that get new-order and courier-update emails
   },
+  // WhatsApp Desk (Admin): edited message templates and the code offered to abandoned checkouts
+  desk: {
+    templates: [{ key: String, text: String }],
+    leadCode: String,
+  },
   // WhatsApp Cloud API (automatic order updates). The token is write-only from admin.
   whatsapp: {
     phoneNumberId: String,

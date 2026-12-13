@@ -171,6 +171,7 @@ app.use('/api/ghar', require('./routes/ghar'));
 app.use('/api/pincode', require('./routes/pincode'));
 app.use('/api/leads', require('./routes/leads'));
 app.use('/api/feedback', require('./routes/feedback'));
+app.use('/api/desk', require('./routes/desk'));
 
 // --- Health Check ---
 let healthCache = { at: 0, ok: false };

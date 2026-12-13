@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import LeadsPanel from '../components/LeadsPanel';
+import WhatsAppDesk from '../components/WhatsAppDesk';
 import FeedbackPanel from '../components/FeedbackPanel';
 import OrderAlertsCard from '../components/OrderAlertsCard';
 import PaymentRecoveryCard from '../components/PaymentRecoveryCard';
@@ -1163,7 +1163,7 @@ const saveSettings = async (e) => {
               }`}
             >
               <MessageSquare className="w-5 h-5 inline-block mr-2" />
-              Abandoned checkouts
+              WhatsApp Desk
             </button>
             <button
               onClick={() => setActiveTab('feedback')}
@@ -1212,7 +1212,7 @@ const saveSettings = async (e) => {
           </nav>
         </div>
 
-        {activeTab === 'leads' && <LeadsPanel />}
+        {activeTab === 'leads' && <WhatsAppDesk />}
         {activeTab === 'feedback' && <FeedbackPanel />}
 
         {/* Orders Tab Content */}

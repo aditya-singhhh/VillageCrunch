@@ -102,6 +102,7 @@ function buildApp() {
   mount('/api/pincode', '../../routes/pincode');
   mount('/api/leads', '../../routes/leads');
   mount('/api/feedback', '../../routes/feedback');
+  mount('/api/desk', '../../routes/desk');
   app.use((err, req, res, next) => res.status(err.status || 500).json({ message: err.message }));
   return app;
 }
