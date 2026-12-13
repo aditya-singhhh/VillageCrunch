@@ -56,6 +56,15 @@ schedule_sync() {
   fi
 }
 
+# 9 PM IST daily summary email to the team (Cloud Scheduler, free tier). Non-fatal.
+schedule_summary() {
+  local uri="${SITE_URL}/api/orders/daily-summary-tick" verb=create
+  gcloud scheduler jobs describe vc-daily-summary --project "$PROJECT_ID" --location "$REGION" >/dev/null 2>&1 && verb=update
+  gcloud scheduler jobs $verb http vc-daily-summary --project "$PROJECT_ID" --location "$REGION" \
+    --schedule "0 21 * * *" --time-zone "Asia/Kolkata" --uri "$uri" --http-method POST --attempt-deadline 60s >/dev/null 2>&1 \
+    && echo "==> Daily summary scheduled for 9 PM" || echo "::warning title=Daily summary::could not set up the 9 PM Cloud Scheduler job"
+}
+
 deploy_hosting() {
   echo "==> Building frontend"
   (cd backend/frontend && npm ci && VITE_API_URL=/api npm run build)
@@ -64,9 +73,9 @@ deploy_hosting() {
 }
 
 case "$TARGET" in
-  backend) deploy_backend; schedule_sync ;;
+  backend) deploy_backend; schedule_sync; schedule_summary ;;
   hosting) deploy_hosting ;;
-  all) deploy_backend; schedule_sync; deploy_hosting ;;
+  all) deploy_backend; schedule_sync; schedule_summary; deploy_hosting ;;
   *) echo "Unknown target: $TARGET (use all|backend|hosting)"; exit 1 ;;
 esac
 echo "Done -> ${SITE_URL}"

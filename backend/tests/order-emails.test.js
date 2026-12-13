@@ -89,3 +89,28 @@ test('team emails: configurable list (admin only) gets new-order and courier upd
   assert.match(m.subject, /Delivered: #ORD1 · ₹449 · Asha, Thane/);
   assert.match(m.text, /COD collected/);
 });
+
+test('daily summary: counts today, waiting to ship with age, sends once a day', async () => {
+  const ds = require('../services/dailySummary');
+  const now = Date.parse('2026-12-13T15:30:00Z'); // 9 PM IST
+  const mk = (o) => ({ totalPrice: 449, paymentInfo: { method: 'cod' }, shippingAddress: { name: 'Asha K', city: 'Thane' }, items: [], ...o });
+  const s = ds.compute([
+    mk({ orderNumber: 'A1', status: 'confirmed', createdAt: '2026-12-13T05:00:00Z' }),
+    mk({ orderNumber: 'A2', status: 'confirmed', createdAt: '2026-12-07T05:00:00Z', paymentInfo: { method: 'Online' } }),
+    mk({ orderNumber: 'A3', status: 'shipped', createdAt: '2026-12-09T05:00:00Z', delhivery: { awb: '1', pickedUpAt: '2026-12-10' } }),
+    mk({ orderNumber: 'A4', status: 'delivered', createdAt: '2026-12-05T05:00:00Z', deliveredAt: '2026-12-13T09:00:00Z' }),
+    mk({ orderNumber: 'T', status: 'confirmed', createdAt: '2026-12-13T05:00:00Z', isTest: true }),
+  ], now);
+  assert.equal(s.placed.length, 1);
+  assert.equal(s.revenue, 449);
+  assert.deepEqual(s.toShip.map((o) => o.orderNumber), ['A2', 'A1']);
+  assert.equal(s.delivered.length, 1);
+  assert.equal(s.codToCollect, 449);
+  const m = ds.render(s, now);
+  assert.match(m.subject, /1 order ₹449 · 2 to ship \(oldest 6d\)/);
+
+  const before = sent.length;
+  assert.equal(await ds.sendDaily(), 'sent');
+  assert.equal(await ds.sendDaily(), 'skipped:already');
+  assert.equal(sent.length, before + 1);
+});
