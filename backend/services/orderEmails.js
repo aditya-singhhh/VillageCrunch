@@ -279,4 +279,19 @@ function teamNewOrder(order, user = {}) {
   return { subject: `🛒 New order ${total} · ${cod ? 'COD' : 'Paid'} · ${a.city || ''} · #${order.orderNumber}`, html, text };
 }
 
-module.exports = { notify, build, customerEmail, contactReceived, teamRecipients, teamUpdate, confirmationEmail, teamNewOrder, layout, __setTransport };
+/** Send a prepared { subject, html, text } to the team list. */
+async function sendTeam(msg) {
+  try {
+    const transport = getTransport();
+    if (!transport) return 'skipped:not-set-up';
+    const to = await teamRecipients();
+    if (!to.length) return 'skipped:no-recipients';
+    await transport.sendMail({ from: { name: 'VillageCrunch Orders', address: process.env.EMAIL_USER || 'hello@villagecrunch.in' }, to, ...msg });
+    return 'sent';
+  } catch (e) {
+    console.error('Team email failed:', e.message);
+    return `failed:${e.message}`;
+  }
+}
+
+module.exports = { sendTeam, notify, build, customerEmail, contactReceived, teamRecipients, teamUpdate, confirmationEmail, teamNewOrder, layout, __setTransport };

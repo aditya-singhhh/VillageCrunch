@@ -594,6 +594,17 @@ router.post('/delhivery/sync-tick', async (req, res) => {
   res.json({ ok: true });
 });
 
+// @route POST /api/orders/daily-summary-tick  (public) - scheduled at 9 PM IST; emails the team once a day
+router.post('/daily-summary-tick', async (req, res) => {
+  await require('../services/dailySummary').sendDaily().catch((e) => console.warn('Daily summary:', e.message));
+  res.json({ ok: true });
+});
+
+// @route POST /api/orders/daily-summary/send  (admin) - send today's summary now
+router.post('/daily-summary/send', protect, admin, async (req, res) => {
+  res.json({ result: await require('../services/dailySummary').sendDaily({ force: true }) });
+});
+
 // @route POST /api/orders/:id/delhivery/track  (admin) - refresh this order's tracking now
 router.post('/:id/delhivery/track', protect, admin, async (req, res) => {
   try {
