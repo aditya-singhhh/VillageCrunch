@@ -361,7 +361,7 @@ const sendAdminOrderNotification = async (orderData, userData) => {
 
     const mailOptions = {
       from: {
-        name: 'VillageCrunch System',
+        name: 'VillageCrunch Orders',
         address: process.env.EMAIL_USER
       },
       to: process.env.ADMIN_EMAIL || process.env.EMAIL_USER,
@@ -381,6 +381,7 @@ const sendAdminOrderNotification = async (orderData, userData) => {
 };
 
 module.exports = {
+  createTransporter,
   sendPasswordResetEmail,
   sendOrderConfirmationEmail,
   sendAdminOrderNotification,

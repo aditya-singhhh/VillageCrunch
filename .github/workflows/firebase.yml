@@ -77,6 +77,12 @@ jobs:
           RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
         run: ./scripts/sync-razorpay-keys.sh
 
+      - name: Sync email password
+        if: github.event_name == 'push' || contains(inputs.action, 'deploy')
+        env:
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: ./scripts/sync-smtp-password.sh
+
       - name: Deploy
         if: github.event_name == 'push' || contains(inputs.action, 'deploy')
         env:
