@@ -22,7 +22,7 @@ const stepIndex = (o) => {
 };
 const when = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 
-const OrderCard = ({ o }) => {
+export const OrderCard = ({ o }) => {
   const stopped = o.status === 'cancelled' || o.status === 'returned';
   const cur = stepIndex(o);
   return (
