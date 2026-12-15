@@ -106,6 +106,38 @@ test('Express mode and another pickup address are passed to Delhivery', async ()
   assert.equal(JSON.parse(calls.filter((c) => c.url.endsWith('/fm/request/new/')).pop().body).pickup_location, 'Patna Home');
 });
 
+test('two orders from the same customer go in one parcel: one AWB, COD adds up, cancel frees both', async () => {
+  const Order = require('../models/Order');
+  const admin = await h.makeAdmin();
+  const buyer = await h.makeUser();
+  const p = await h.makeProduct({ price: 449, stock: 10 });
+  const place = async (q) => (await app.api('POST', '/api/orders', { items: [{ product: String(p._id), quantity: q }], shippingAddress: h.address, paymentInfo: { method: 'cod' } }, buyer.token)).body;
+  const a = await place(2); const b = await place(1);
+  const r = await app.api('POST', `/api/orders/${a._id}/delhivery/book`, { together: [b._id], parcel: { weight: 1.4, height: 17 } }, admin.token);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const sent = JSON.parse(new URLSearchParams(calls.filter((c) => c.url.endsWith('/api/cmu/create.json')).pop().body).get('data')).shipments[0];
+  assert.equal(sent.cod_amount, String(Math.round(a.totalPrice) + Math.round(b.totalPrice)));
+  assert.equal(sent.quantity, '3');
+  assert.equal(sent.order, `${a.orderNumber}-C2`);
+  assert.equal(sent.weight, '1400');
+  const bb = await Order.findById(b._id);
+  assert.equal(bb.delhivery.awb, r.body.delhivery.awb);
+  assert.equal(bb.status, 'processing');
+  assert.deepEqual([...bb.delhivery.together], [a.orderNumber]);
+
+  // a different customer can't share the parcel
+  const other = await h.makeUser();
+  const c = (await app.api('POST', '/api/orders', { items: [{ product: String(p._id), quantity: 1 }], shippingAddress: { ...h.address, phone: '9123400000' }, paymentInfo: { method: 'cod' } }, other.token)).body;
+  const d = (await app.api('POST', '/api/orders', { items: [{ product: String(p._id), quantity: 1 }], shippingAddress: h.address, paymentInfo: { method: 'cod' } }, buyer.token)).body;
+  const bad = await app.api('POST', `/api/orders/${d._id}/delhivery/book`, { together: [c._id] }, admin.token);
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.message, /different customer/);
+
+  const x = await app.api('POST', `/api/orders/${a._id}/delhivery/cancel`, {}, admin.token);
+  assert.equal(x.status, 200, JSON.stringify(x.body));
+  assert.ok(!(await Order.findById(b._id)).delhivery.awb, 'the partner order is free to book again');
+});
+
 test('tracking sync: picked up -> shipped, delivered (COD paid), RTO -> returned; never touches cancelled', async () => {
   const Order = require('../models/Order');
   const admin = await h.makeAdmin();

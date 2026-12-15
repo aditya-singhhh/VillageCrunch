@@ -143,13 +143,32 @@ function shipmentFor(order, cfg, parcel, user = {}, mode = 'Surface') {
 }
 
 /** Book: create the shipment (gets the AWB), then pickup + label as best effort. Safe to retry. */
-async function book(order, { parcel: overrides = {}, mode = 'Surface', pickup = {} } = {}, user = {}) {
+async function book(order, { parcel: overrides = {}, mode = 'Surface', pickup = {}, together = [] } = {}, user = {}) {
   if (order.delhivery?.awb) return order;
+  for (const o of together) {
+    if (o.delhivery?.awb) throw new DelhiveryError(`Order ${o.orderNumber} is already booked`, 400);
+    if (o.status === 'cancelled') throw new DelhiveryError(`Order ${o.orderNumber} is cancelled`, 400);
+    if (String(o.shippingAddress?.pincode) !== String(order.shippingAddress?.pincode)
+      || digits(o.shippingAddress?.phone).slice(-10) !== digits(order.shippingAddress?.phone).slice(-10)) {
+      throw new DelhiveryError(`Order ${o.orderNumber} goes to a different customer or address, so it can't share a parcel`, 400);
+    }
+  }
   if (order.status === 'cancelled') throw new DelhiveryError('This order is cancelled', 400);
   if (order.shiprocket?.awb) throw new DelhiveryError('This order is booked with Shiprocket. Cancel that booking first.', 400);
   const cfg = withPickup(await getConfig(), pickup);
   const parcel = { ...parcelFor(order), ...overrides };
-  const data = { shipments: [shipmentFor(order, cfg, parcel, user, mode)], pickup_location: { name: cfg.pickupLocation } };
+  const shipment = shipmentFor(order, cfg, parcel, user, mode);
+  if (together.length) {
+    // One parcel, one AWB: cash to collect and declared value cover every order in it
+    const all = [order, ...together];
+    shipment.cod_amount = String(all.filter(isCod).reduce((t, o) => t + Math.round(o.totalPrice || 0), 0));
+    shipment.payment_mode = Number(shipment.cod_amount) > 0 ? 'COD' : 'Prepaid';
+    shipment.total_amount = String(all.reduce((t, o) => { const a = amountsFor(o); return t + Math.round(a.sub_total - a.total_discount + a.shipping_charges); }, 0));
+    shipment.products_desc = all.flatMap((o) => (o.items || []).map((i) => [i.name, i.weight].filter(Boolean).join(' '))).join(', ').slice(0, 200);
+    shipment.quantity = String(all.reduce((t, o) => t + (o.items || []).reduce((q, i) => q + (Number(i.quantity) || 1), 0), 0) || 1);
+    shipment.order = `${shipment.order}-C${together.length + 1}`;
+  }
+  const data = { shipments: [shipment], pickup_location: { name: cfg.pickupLocation } };
   const r = await call(cfg, '/api/cmu/create.json', { method: 'POST', form: { format: 'json', data: JSON.stringify(data) } });
   const pkg = r?.packages?.[0];
   if (!pkg?.waybill || (pkg.status && !/success/i.test(pkg.status))) {
@@ -161,7 +180,15 @@ async function book(order, { parcel: overrides = {}, mode = 'Surface', pickup = 
   // Booked is not shipped: it only becomes "shipped" once Delhivery picks it up (see syncTracking)
   if (['pending', 'confirmed'].includes(order.status)) order.status = 'processing';
   order.delhivery.state = 'Awaiting pickup';
+  if (together.length) order.delhivery.together = together.map((o) => o.orderNumber);
   await order.save();
+  for (const o of together) {
+    const prevO = o.delhivery?.toObject ? o.delhivery.toObject() : (o.delhivery || {});
+    o.delhivery = { ...prevO, awb: order.delhivery.awb, bookedAt: order.delhivery.bookedAt, weight: parcel.weight, mode: order.delhivery.mode, pickupLocation: cfg.pickupLocation, state: 'Awaiting pickup', together: [order.orderNumber] };
+    o.trackingNumber = order.delhivery.awb;
+    if (['pending', 'confirmed'].includes(o.status)) o.status = 'processing';
+    await o.save();
+  }
 
   try { await requestPickup(cfg, 1); order.delhivery = { ...order.delhivery, pickupRequested: true }; }
   catch (e) { console.warn('Delhivery pickup request:', e.message); }
@@ -200,6 +227,18 @@ async function cancel(order) {
   if (!d.awb) throw new DelhiveryError('This order is not booked with Delhivery', 400);
   const cfg = await getConfig();
   await call(cfg, '/api/p/edit', { method: 'POST', body: { waybill: d.awb, cancellation: 'true' } });
+  // Orders packed in the same parcel lose the booking too
+  if (Array.isArray(d.together) && d.together.length) {
+    const Order = require('../models/Order');
+    for (const no of d.together) {
+      const o = (await Order.find({ orderNumber: no }))[0];
+      const od = o?.delhivery?.toObject ? o.delhivery.toObject() : (o?.delhivery || {});
+      if (!o || od.awb !== d.awb) continue;
+      o.delhivery = { attempts: (od.attempts || 0) + 1 };
+      if (o.trackingNumber === d.awb) o.trackingNumber = undefined;
+      await o.save();
+    }
+  }
   order.delhivery = { attempts: (d.attempts || 0) + 1 };
   if (order.trackingNumber === d.awb) order.trackingNumber = undefined;
   if (order.status === 'shipped') order.status = 'processing';
