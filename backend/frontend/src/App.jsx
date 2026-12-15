@@ -23,6 +23,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Orders = lazy(() => import('./pages/Orders'));
 const TrackOrder = lazy(() => import('./pages/TrackOrder'));
+const TrackLink = lazy(() => import('./pages/TrackLink'));
 const Profile = lazy(() => import('./pages/Profile'));
 const About = lazy(() => import('./pages/About'));
 const ContactUs = lazy(() => import('./pages/ContactUs'));
@@ -95,6 +96,7 @@ const Shell = () => {
                 <Route path="/reset-password/:resettoken" element={<ResetPassword />} />
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/track" element={<TrackOrder />} />
+                <Route path="/t/:code" element={<TrackLink />} />
                 <Route path="/order/:id" element={<OrdersDetail />} />
                 <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />

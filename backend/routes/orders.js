@@ -163,6 +163,7 @@ router.post('/', protect, orderRateLimit, securityMonitor, async (req, res) => {
     const orderData = {
       user: req.user._id,
       orderNumber: generateOrderNumber(),
+      trackCode: require('../services/trackcode').generate(),
       items: lines.map((l) => ({
         product: l.product,
         name: l.name,
@@ -296,6 +297,41 @@ router.post('/', protect, orderRateLimit, securityMonitor, async (req, res) => {
   }
 });
 
+// What a customer may see about an order on the public tracking pages: status, items
+// and courier progress only - never name, address or phone.
+function publicView(o) {
+  return ({
+    orderNumber: o.orderNumber,
+    placedAt: o.createdAt,
+    status: o.status,
+    total: o.totalPrice,
+    payment: o.paymentInfo?.method === 'cod' ? 'cod' : 'online',
+    isPaid: !!o.isPaid,
+    items: (o.items || []).map((i) => ({ name: i.name, quantity: i.quantity })),
+    courier: o.delhivery?.awb ? {
+      name: 'Delhivery',
+      state: o.delhivery.state || null,
+      location: o.delhivery.location ? String(o.delhivery.location).replace(/_/g, ' ') : null,
+      updatedAt: o.delhivery.scanAt || o.delhivery.syncedAt || null,
+      trackingUrl: `https://www.delhivery.com/track/package/${encodeURIComponent(o.delhivery.awb)}`,
+    } : null,
+    deliveredAt: o.deliveredAt || null,
+  });
+}
+
+async function freshen(orders) {
+  const svc = require('../services/delhivery');
+  await Promise.race([
+    Promise.all(orders.map((o) => {
+      const d = o.delhivery;
+      if (!d?.awb || ['delivered', 'returned', 'cancelled'].includes(o.status)) return null;
+      if (d.syncedAt && Date.now() - new Date(d.syncedAt).getTime() < 30 * 60 * 1000) return null;
+      return svc.syncOrder(o).catch(() => null);
+    })),
+    new Promise((r) => setTimeout(r, 3000)),
+  ]);
+}
+
 // @route   POST /api/orders/track  { phone, ref }
 // @desc    Public order tracking. Needs the delivery mobile number AND either the order
 //          number (or its last 5+ digits) or the delivery PIN code, so a phone number
@@ -321,39 +357,49 @@ router.post('/track', trackLimit, async (req, res) => {
     }).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
     if (!mine.length) return res.status(404).json({ message: 'We could not find an order with these details. Check the number, or message us and we will help.' });
 
-    const svc = require('../services/delhivery');
-    await Promise.race([
-      Promise.all(mine.map((o) => {
-        const d = o.delhivery;
-        if (!d?.awb || ['delivered', 'returned', 'cancelled'].includes(o.status)) return null;
-        if (d.syncedAt && Date.now() - new Date(d.syncedAt).getTime() < 30 * 60 * 1000) return null;
-        return svc.syncOrder(o).catch(() => null);
-      })),
-      new Promise((r) => setTimeout(r, 3000)),
-    ]);
+    await freshen(mine);
 
-    res.json({
-      orders: mine.map((o) => ({
-        orderNumber: o.orderNumber,
-        placedAt: o.createdAt,
-        status: o.status,
-        total: o.totalPrice,
-        payment: o.paymentInfo?.method === 'cod' ? 'cod' : 'online',
-        isPaid: !!o.isPaid,
-        items: (o.items || []).map((i) => ({ name: i.name, quantity: i.quantity })),
-        courier: o.delhivery?.awb ? {
-          name: 'Delhivery',
-          state: o.delhivery.state || null,
-          location: o.delhivery.location ? String(o.delhivery.location).replace(/_/g, ' ') : null,
-          updatedAt: o.delhivery.scanAt || o.delhivery.syncedAt || null,
-          trackingUrl: `https://www.delhivery.com/track/package/${encodeURIComponent(o.delhivery.awb)}`,
-        } : null,
-        deliveredAt: o.deliveredAt || null,
-      })),
-    });
+    res.json({ orders: mine.map(publicView) });
   } catch (error) {
     console.error('Track order error:', error.message);
     res.status(500).json({ message: 'Could not look up the order right now. Please try again.' });
+  }
+});
+
+// @route   GET /api/orders/t/:code
+// @desc    Personal tracking link (villagecrunch.in/t/<code>). The random code is the
+//          key, so no phone or order number is asked. Orders packed in the same parcel
+//          are shown together. Same public view as /track: no personal details.
+// @access  Public (rate limited)
+router.get('/t/:code', trackLimit, async (req, res) => {
+  try {
+    const tc = require('../services/trackcode');
+    const code = String(req.params.code || '').toLowerCase();
+    if (!tc.isCode(code)) return res.status(404).json({ message: 'This tracking link is not valid. Message us and we will help.' });
+    const [order] = (await Order.find({ trackCode: code })).filter((o) => !o.isTest);
+    if (!order) return res.status(404).json({ message: 'This tracking link is not valid. Message us and we will help.' });
+    const together = order.delhivery?.together?.length
+      ? (await Promise.all(order.delhivery.together.map((n) => Order.findOne({ orderNumber: n })))).filter(Boolean)
+      : [];
+    const all = [order, ...together];
+    await freshen([order]);
+    res.json({ orders: all.map(publicView) });
+  } catch (error) {
+    console.error('Track link error:', error.message);
+    res.status(500).json({ message: 'Could not look up the order right now. Please try again.' });
+  }
+});
+
+// @route   POST /api/orders/:id/trackcode  (admin) - get (or create) the order's personal tracking link
+router.post('/:id/trackcode', protect, admin, async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    const tc = require('../services/trackcode');
+    const code = await tc.ensure(order);
+    res.json({ code, url: tc.url(code) });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -619,6 +665,8 @@ router.post('/:id/delhivery/book', protect, admin, async (req, res) => {
       together.push(o);
     }
     const booked = await delhivery.book(order, { parcel: parcelFrom(req.body?.parcel), mode: req.body?.mode === 'Express' ? 'Express' : 'Surface', pickup: req.body?.pickup || {}, together }, user || {});
+    // Older orders get their personal tracking link when they ship
+    await require('../services/trackcode').ensure(order).catch(() => null);
     res.json(dlOut(booked));
   } catch (e) { dlFail(res, e); }
 });

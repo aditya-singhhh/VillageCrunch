@@ -76,6 +76,7 @@ const productLink = (item) => {
 };
 
 function trackingLink(order) {
+  if (order?.trackCode) return require('./trackcode').url(order.trackCode);
   try { return require('./whatsapp').trackingFor(order)?.link || ''; } catch (_) { return ''; }
 }
 

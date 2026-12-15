@@ -7,6 +7,7 @@ const orderSchema = new mongoose.Schema({
     ref: 'User',
     required: true,
   },
+  trackCode: { type: String, index: true }, // personal tracking link /t/<code>
   orderNumber: {
     type: String,
     unique: true,
