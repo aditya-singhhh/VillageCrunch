@@ -119,6 +119,7 @@ const orderSchema = new mongoose.Schema({
     pickupLocation: String,
     bookedAt: Date,
     attempts: Number, // cancelled bookings so far (a re-booking needs a new order id)
+    together: [String], // other order numbers packed in the same parcel (same AWB)
     // Live tracking, filled by the automatic sync (services/delhivery.js syncTracking)
     state: String, // e.g. Awaiting pickup, In transit, Out for delivery, Delivered, Returning (RTO), Returned
     scan: String, // Delhivery's latest status text

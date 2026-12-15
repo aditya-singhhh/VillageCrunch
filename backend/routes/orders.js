@@ -610,7 +610,15 @@ router.post('/:id/delhivery/book', protect, admin, async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
     const user = await User.findById(order.user).catch(() => null);
-    const booked = await delhivery.book(order, { parcel: parcelFrom(req.body?.parcel), mode: req.body?.mode === 'Express' ? 'Express' : 'Surface', pickup: req.body?.pickup || {} }, user || {});
+    // Optional: other orders from the same customer packed into this one parcel
+    const ids = Array.isArray(req.body?.together) ? req.body.together.slice(0, 5).map(String).filter((i) => i !== String(order._id)) : [];
+    const together = [];
+    for (const id of ids) {
+      const o = await Order.findById(id).catch(() => null);
+      if (!o) return res.status(404).json({ message: 'One of the orders to pack together was not found' });
+      together.push(o);
+    }
+    const booked = await delhivery.book(order, { parcel: parcelFrom(req.body?.parcel), mode: req.body?.mode === 'Express' ? 'Express' : 'Surface', pickup: req.body?.pickup || {}, together }, user || {});
     res.json(dlOut(booked));
   } catch (e) { dlFail(res, e); }
 });
