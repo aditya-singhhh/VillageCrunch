@@ -297,6 +297,33 @@ router.post('/', protect, orderRateLimit, securityMonitor, async (req, res) => {
   }
 });
 
+// Courier block for the public tracking pages: Delhivery (live scans) or an India Post
+// Speed Post number entered by hand (e.g. EY123456789IN).
+const INDIA_POST_NO = /^[A-Z]{2}\d{9}IN$/i;
+function courierView(o) {
+  if (o.delhivery?.awb) {
+    return {
+      name: 'Delhivery',
+      state: o.delhivery.state || null,
+      location: o.delhivery.location ? String(o.delhivery.location).replace(/_/g, ' ') : null,
+      updatedAt: o.delhivery.scanAt || o.delhivery.syncedAt || null,
+      trackingUrl: `https://www.delhivery.com/track/package/${encodeURIComponent(o.delhivery.awb)}`,
+    };
+  }
+  const n = String(o.trackingNumber || '').trim().toUpperCase();
+  if (INDIA_POST_NO.test(n)) {
+    return {
+      name: 'India Post Speed Post',
+      state: o.status === 'delivered' ? 'Delivered' : 'Booked',
+      location: null,
+      updatedAt: null,
+      trackingNumber: n,
+      trackingUrl: 'https://www.indiapost.gov.in',
+    };
+  }
+  return null;
+}
+
 // What a customer may see about an order on the public tracking pages: status, items
 // and courier progress only - never name, address or phone.
 function publicView(o) {
@@ -308,13 +335,7 @@ function publicView(o) {
     payment: o.paymentInfo?.method === 'cod' ? 'cod' : 'online',
     isPaid: !!o.isPaid,
     items: (o.items || []).map((i) => ({ name: i.name, quantity: i.quantity })),
-    courier: o.delhivery?.awb ? {
-      name: 'Delhivery',
-      state: o.delhivery.state || null,
-      location: o.delhivery.location ? String(o.delhivery.location).replace(/_/g, ' ') : null,
-      updatedAt: o.delhivery.scanAt || o.delhivery.syncedAt || null,
-      trackingUrl: `https://www.delhivery.com/track/package/${encodeURIComponent(o.delhivery.awb)}`,
-    } : null,
+    courier: courierView(o),
     deliveredAt: o.deliveredAt || null,
   });
 }
