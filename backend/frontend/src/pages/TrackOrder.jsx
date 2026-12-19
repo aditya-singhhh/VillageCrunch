@@ -69,10 +69,11 @@ export const OrderCard = ({ o }) => {
               <span className="font-semibold">{o.courier.name}: {o.courier.state || 'Booked'}</span>
               {o.courier.location ? <span className="text-ink-soft"> · {o.courier.location}</span> : null}
               {o.courier.updatedAt ? <span className="block text-sm text-ink-mute">Last update {when(o.courier.updatedAt)}</span> : null}
+              {o.courier.trackingNumber ? <span className="block text-sm">Tracking no. <span className="font-semibold tracking-wide select-all">{o.courier.trackingNumber}</span></span> : null}
             </span>
           </p>
           <a href={o.courier.trackingUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-action underline underline-offset-4 min-h-[44px]">
-            Detailed tracking on Delhivery <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            {o.courier.trackingNumber ? `Track this number on ${o.courier.name.replace(' Speed Post', '')}` : 'Detailed tracking on Delhivery'} <ExternalLink className="w-4 h-4" aria-hidden="true" />
           </a>
         </div>
       )}

@@ -84,3 +84,18 @@ test('admin can get or create an order tracking link; new orders get one; desk u
   assert.ok(shipped && shipped.text.includes(`/t/${r.body.code}`), 'desk shipped message uses our link');
   assert.equal((await app.api('POST', `/api/orders/${o._id}/trackcode`, {})).status, 401, 'admin only');
 });
+
+test('tracking link shows an India Post Speed Post number entered by hand', async () => {
+  const { user } = await h.makeUser();
+  const tc = require('../services/trackcode'); const code = tc.generate();
+  await h.models.Order.create({
+    user: user._id, orderNumber: 'ORD90000000009', items: [], status: 'shipped', trackCode: code, trackingNumber: 'EY803565564IN',
+    shippingAddress: { ...h.address, phone: '9000099999' }, paymentInfo: { method: 'cod' }, itemsPrice: 449, shippingPrice: 0, taxPrice: 0, totalPrice: 449,
+  });
+  const r = await app.api('GET', `/api/orders/t/${code}`);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const c = r.body.orders[0].courier;
+  assert.equal(c.name, 'India Post Speed Post');
+  assert.equal(c.trackingNumber, 'EY803565564IN');
+  assert.equal(c.state, 'Booked');
+});
