@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
+import ShipCountdown from './ShipCountdown';
 
 const KEY = 'vc_announce_dismissed';
 const THEKUA_400 = '/product/697a51ed6d805b30e09a52dc';
@@ -31,7 +32,7 @@ const AnnouncementBar = () => {
   return (
     <div className="bg-brand text-cream text-[13px] relative">
       <button type="button" onClick={go} className="block w-full text-center py-2 px-12">
-        Shuddh desi ghee thekua <strong className="font-semibold text-white">₹399</strong> on online payment · <strong className="font-semibold text-white">FREE delivery</strong> on ₹299+
+        <span aria-hidden="true">⏱ </span><span className="hidden sm:inline">Shipped within 12 hours · </span><ShipCountdown strongClass="font-semibold text-white" /> · <strong className="font-semibold text-white">FREE delivery</strong>
       </button>
       <button
         onClick={dismiss}

@@ -3,8 +3,8 @@ import { Truck } from 'lucide-react';
 import { lookupPincode, getDeliveryEta } from '../utils/api';
 
 /*
- * "When will it reach me?" on the product page. Orders are made fresh and shipped from
- * Bihar in 1-2 days. Dates come from Delhivery's expected transit time for the PIN;
+ * "When will it reach me?" on the product page. Orders are shipped from Bihar within
+ * 12 hours (by 10 AM IST cutoff). Dates come from Delhivery's expected transit time for the PIN;
  * if Delhivery doesn't answer, the cautious zone ranges below are used.
  */
 const ZONES = [
@@ -69,7 +69,7 @@ const DeliveryEstimate = ({ shipsFrom }) => {
       {result && (
         <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
           Arrives by <b className="text-ink">{result.from} – {result.to}</b> in {result.place}.
-          <span className="block text-xs text-ink-mute mt-0.5">{later ? `Made fresh in our first batch after Chhath and shipped from Bihar on ${fmt(later)}` : 'Made fresh after you order and shipped from Bihar in 1–2 days'}{result.courier ? ' · Delhivery estimate' : ''}.</span>
+          <span className="block text-xs text-ink-mute mt-0.5">{later ? `Made fresh in our first batch after Chhath and shipped from Bihar on ${fmt(later)}` : 'Made fresh and shipped from Bihar within 12 hours (order by 10 AM to ship the same day)'}{result.courier ? ' · Delhivery estimate' : ''}.</span>
         </p>
       )}
       {error && <p className="mt-2 text-sm text-berry" aria-live="polite">{error}</p>}
