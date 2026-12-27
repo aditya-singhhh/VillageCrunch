@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import ShipCountdown from '../components/ShipCountdown';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getProduct, getProducts, createReview, getUserOrders, toggleWishlist, getWishlist } from '../utils/api';
 import { useCart } from '../context/CartContext';
@@ -690,7 +691,8 @@ const ProductDetail = () => {
               {!outOfStock && ['thekua', 'gifts'].includes(product.category) && (
                 <>
                   <p className="mt-3 rounded-md bg-leaf-tint px-3 py-2 text-sm text-ink">
-                    <span className="font-semibold text-leaf">Free delivery</span> on orders of ₹299+.
+                    <span className="font-semibold text-leaf">Shipped within 12 hours:</span> <ShipCountdown strongClass="font-semibold text-ink" />.
+                    <span className="block mt-1"><span className="font-semibold text-leaf">Free delivery</span> on orders of ₹299+.</span>
                     {onlinePrice ? <> Pay online and save <span className="font-semibold text-leaf">₹{prepaidOff}</span>, no code needed.</> : null}
                   </p>
                   <ul className="mt-3 grid grid-cols-3 gap-2 text-center text-xs text-ink-soft" aria-label="Why VillageCrunch">
