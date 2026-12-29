@@ -9,7 +9,7 @@ const ShippingPolicy = () => (
     intro={`${BUSINESS.name} makes thekua fresh in small batches in Bihar and ships across India through Delhivery. This page explains when your order leaves us, how long delivery takes and what it costs.`}
     sections={[
       ['Made fresh, then shipped', <>
-        <p>Thekua is made in small batches after you order, cooled fully and packed in sealed pouches. Most orders are dispatched within <b>1–3 working days</b> of being placed.</p>
+        <p>Thekua is made in small batches after you order, cooled fully and packed in sealed pouches. Orders are shipped within <b>12 hours</b>: order by 10 AM IST (Monday to Saturday) and it ships the same day. Orders after 10 AM, or on Sunday, ship the next working day.</p>
         <p>We do not cook on major festival days (for example during Chhath Puja). Orders placed then are made in the first batch after the festival, and we will tell you the dispatch date on WhatsApp or phone.</p>
       </>],
       ['Courier and delivery time', <>

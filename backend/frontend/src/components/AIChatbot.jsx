@@ -295,7 +295,7 @@ const AIChatbot = () => {
         { label: '🚚 Shipping Charges', value: 'shipping charges' }
       ]);
       return '🚚 **Delivery across India (Delhivery)**\n\n' +
-        '🍳 Made fresh, dispatched in 1–3 working days from Bihar\n' +
+        '🍳 Made fresh and shipped within 12 hours from Bihar (order by 10 AM, Mon–Sat, to ship the same day)\n' +
         '📍 Bihar/Jharkhand: ~2–4 days after dispatch\n' +
         '📍 Kolkata/East: ~4–6 days · Delhi/North: ~5–7 days\n' +
         '📍 Mumbai, Pune, Hyderabad, Bangalore: ~7–10 days\n\n' +
