@@ -11,6 +11,7 @@ import { trackBeginCheckout, trackPurchase } from '../utils/analytics';
 import { ckTrack } from '../utils/checkoutTrack';
 import { tryAutoFirst, promoLabel, OFFER_CODES } from '../utils/autoPromo';
 import FreeDeliveryNudge from '../components/FreeDeliveryNudge';
+import ShipCountdown from '../components/ShipCountdown';
 
 // Utility function to wait for Razorpay to load
 const waitForRazorpay = () => {
@@ -831,7 +832,7 @@ const Checkout = () => {
       )}
       {cartItems.some((i) => ['thekua', 'gifts'].includes(i.category)) && (
         <p className="mt-3 rounded-md bg-action-tint px-3 py-2 text-sm text-ink-soft">
-          Thekua is made fresh after you order and ships in 1–3 working days.
+          ⏱ Made fresh and shipped within 12 hours. <ShipCountdown strongClass="font-semibold text-ink" />.
         </p>
       )}
     </>
